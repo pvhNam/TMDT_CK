@@ -5,6 +5,9 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import com.example.tmdt.ui.admin.AdminClassesFragment;
+import com.example.tmdt.ui.admin.AdminRolesFragment;
+import com.example.tmdt.ui.admin.AdminTutorsFragment;
+import com.example.tmdt.ui.exchange.LearnersFragment;
 import com.example.tmdt.ui.admin.AdminStatsFragment;
 import com.example.tmdt.ui.exchange.AgreementFragment;
 import com.example.tmdt.ui.exchange.ContractFragment;
@@ -25,22 +28,18 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Thành viên 4 – UC23 Chốt hợp đồng dạy: màn 40, Hợp đồng của tôi, hợp đồng cộng tác gia sư – hệ thống
- * và mẫu hợp đồng của quản trị viên. MainActivity chỉ chuyển tiếp sang lớp này (giống {@link Classroom}).
- *
  * Luồng: học viên đặt lịch → gia sư chấp nhận → gia sư gửi hợp đồng (theo mẫu của quản trị viên) → học viên xác nhận.
- *
- * UC26 đánh giá hai chiều (sau khi hợp đồng đã chốt và buổi học đầu tiên kết thúc), UC27 gửi và theo dõi báo cáo vi phạm,
- * UC29 quản trị viên xử lý báo cáo vi phạm.
  */
 public final class Exchange {
     public static final String CONTRACT = "contract", CONTRACTS = "contracts", AGREEMENT = "agreement", TEMPLATES = "contract_templates";
-    /** UC26, UC27, UC29 (tiền tố ex_/report_ để không trùng màn "review" của phần lớp nhóm). */
     public static final String REVIEW = "ex_review", REVIEWS = "ex_reviews", REPORT = "ex_report", REPORTS = "ex_reports",
+            REPORTS_ADMIN = "report_admin", HANDLE_REPORT = "report_handle";
     /** Thống kê cho quản trị viên (mở từ trang Cá nhân). */
     public static final String ADMIN_STATS = "admin_stats";
     public static final String ADMIN_CLASSES = "admin_classes";
-            REPORTS_ADMIN = "report_admin", HANDLE_REPORT = "report_handle";
+    public static final String ADMIN_ROLES = "admin_roles";
+    public static final String ADMIN_TUTOR_MANAGE = "admin_tutor_manage";
+    public static final String LEARNERS = "learners";
     public static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final String[] WEEKDAYS = {"Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"};
 
@@ -50,11 +49,11 @@ public final class Exchange {
     public final ReviewState reviews;
     public final ReportState reports;
     public final ReportAdminState reportAdmin;
+    public final LearnerState learners;
 
     // Lựa chọn đang mở (giữ khi xoay máy).
     private String contractId;
-    private String reviewContractId, reviewsTarget, reviewsName, reviewsRole, reportType, reportSubject, adminReportId;
-    /** Màn đã mở từng màn của phần này, để nút quay lại trở về đúng chỗ. */
+    private String reviewContractId, reviewsTarget, reviewsName, reviewsRole, reportType, reportSubject, reportName, adminReportId;
     private final Map<String, String> origins = new HashMap<>();
 
     Exchange(MainActivity host, Bundle state) {
@@ -65,12 +64,13 @@ public final class Exchange {
         reviews = provider.get(ReviewState.class);
         reports = provider.get(ReportState.class);
         reportAdmin = provider.get(ReportAdminState.class);
+        learners = provider.get(LearnerState.class);
         if (state != null) {
             contractId = state.getString("ex.contract");
             reviewContractId = state.getString("ex.review"); adminReportId = state.getString("ex.adminReport");
             reviewsTarget = state.getString("ex.reviewsTarget"); reviewsName = state.getString("ex.reviewsName");
             reviewsRole = state.getString("ex.reviewsRole");
-            reportType = state.getString("ex.reportType"); reportSubject = state.getString("ex.reportSubject");
+            reportType = state.getString("ex.reportType"); reportSubject = state.getString("ex.reportSubject"); reportName = state.getString("ex.reportName");
             Bundle saved = state.getBundle("ex.origins");
             if (saved != null) for (String key : saved.keySet()) origins.put(key, saved.getString(key));
         }
@@ -80,7 +80,7 @@ public final class Exchange {
         out.putString("ex.review", reviewContractId); out.putString("ex.adminReport", adminReportId);
         out.putString("ex.reviewsTarget", reviewsTarget); out.putString("ex.reviewsName", reviewsName);
         out.putString("ex.reviewsRole", reviewsRole);
-        out.putString("ex.reportType", reportType); out.putString("ex.reportSubject", reportSubject);
+        out.putString("ex.reportType", reportType); out.putString("ex.reportSubject", reportSubject); out.putString("ex.reportName", reportName);
         Bundle saved = new Bundle(); for (Map.Entry<String, String> e : origins.entrySet()) saved.putString(e.getKey(), e.getValue());
         out.putBundle("ex.origins", saved);
     }
@@ -89,23 +89,23 @@ public final class Exchange {
 
     /** Đăng nhập/đăng xuất: bật hoặc tắt các listener của tài khoản. */
     void accountChanged(boolean signedIn) {
-        if (signedIn) { contracts.start(); agreements.start(); }
+        if (signedIn) { contracts.start(); agreements.start(); learners.start(); }
         else {
-            contracts.stop(); agreements.stop(); contracts.draft = null; contractId = null;
+            contracts.stop(); agreements.stop(); learners.stop(); contracts.draft = null; contractId = null;
             reviews.stopWatch(); new androidx.lifecycle.ViewModelProvider(host).get(ManageState.class).stop(); reports.stop(); reports.clearDraft(); reportAdmin.stop(); adminReportId = null;
         }
     }
     static boolean owns(String destination) {
         return CONTRACT.equals(destination) || CONTRACTS.equals(destination) || AGREEMENT.equals(destination) || TEMPLATES.equals(destination)
-                || REVIEW.equals(destination) || REVIEWS.equals(destination) || ADMIN_STATS.equals(destination) || ADMIN_CLASSES.equals(destination) || REPORT.equals(destination) || REPORTS.equals(destination)
+                || REVIEW.equals(destination) || REVIEWS.equals(destination) || ADMIN_STATS.equals(destination) || ADMIN_CLASSES.equals(destination) || ADMIN_ROLES.equals(destination) || ADMIN_TUTOR_MANAGE.equals(destination) || LEARNERS.equals(destination) || REPORT.equals(destination) || REPORTS.equals(destination)
                 || REPORTS_ADMIN.equals(destination) || HANDLE_REPORT.equals(destination);
     }
-    /** Khách cần đăng nhập; mẫu hợp đồng chỉ dành cho quản trị viên; màn 40 thiếu hợp đồng thì về danh sách. */
+    /** Khách cần đăng nhập; mẫu hợp đồng chỉ dành cho quản trị viên; thiếu hợp đồng thì về danh sách. */
     String redirect(String destination) {
         if (!owns(destination)) return destination;
         if (REVIEWS.equals(destination) && reviewsTarget != null && Review.TUTOR.equals(reviewsRole)) return destination; // Khách xem được đánh giá gia sư.
         if (!host.account.signedIn()) return "login";
-        if ((ADMIN_STATS.equals(destination) || ADMIN_CLASSES.equals(destination)) && !isAdmin()) return "account";
+        if ((ADMIN_STATS.equals(destination) || ADMIN_CLASSES.equals(destination) || ADMIN_ROLES.equals(destination) || ADMIN_TUTOR_MANAGE.equals(destination)) && !isAdmin()) return "account";
         if (REVIEWS.equals(destination) && reviewsTarget == null) return "account";
         if ((REPORTS_ADMIN.equals(destination) || HANDLE_REPORT.equals(destination)) && !isAdmin()) return "account";
         if (REVIEW.equals(destination) && reviewContractId == null) return CONTRACTS;
@@ -124,6 +124,9 @@ public final class Exchange {
             case REVIEWS: return new ReviewsFragment();
             case ADMIN_STATS: return new AdminStatsFragment();
             case ADMIN_CLASSES: return new AdminClassesFragment();
+            case ADMIN_ROLES: return new AdminRolesFragment();
+            case ADMIN_TUTOR_MANAGE: return new AdminTutorsFragment();
+            case LEARNERS: return new LearnersFragment();
             case REPORT: return new ReportFragment();
             case REPORTS: return new MyReportsFragment();
             case REPORTS_ADMIN: return new ReportsAdminFragment();
@@ -146,8 +149,6 @@ public final class Exchange {
         host.hideKeyboard(); host.show(destination);
     }
 
-    // Thông tin người đang đăng nhập -----------------------------------------------------------------
-
     public boolean isAdmin() { UserProfile p = host.account.profile(); return p != null && "ADMIN".equals(p.role); }
     /** Gia sư đã được duyệt (VERIFIED), giống điều kiện của chế độ gia sư. */
     public boolean isTutor() { return host.classroom.isTutor(); }
@@ -169,6 +170,9 @@ public final class Exchange {
     /** Thống kê biểu đồ cho quản trị viên. */
     public void openStats() { open(ADMIN_STATS); }
     public void openClassesAdmin() { open(ADMIN_CLASSES); }
+    public void openRoles() { open(ADMIN_ROLES); }
+    public void openTutorManage() { open(ADMIN_TUTOR_MANAGE); }
+    public void openLearners() { open(LEARNERS); }
 
     // UC26 – Đánh giá hai chiều ----------------------------------------------------------------------
 
@@ -197,6 +201,14 @@ public final class Exchange {
 
     public String reportType() { return reportType; }
     public String reportSubject() { return reportSubject; }
+    /** Tên gia sư khi báo cáo từ trang hồ sơ (SUBJECT_TUTOR). */
+    public String reportName() { return reportName == null ? "" : reportName; }
+    /** Báo cáo gia sư từ trang hồ sơ. */
+    public void openTutorReport(String tutorUid, String name) {
+        if (tutorUid == null || tutorUid.isEmpty()) return;
+        reportName = name;
+        openReport(Report.SUBJECT_TUTOR, tutorUid);
+    }
     /** Màn 47; type/subjectId (CONTRACT hoặc CONVERSATION) chọn sẵn đối tượng, null để người dùng tự chọn. */
     public void openReport(String type, String subjectId) {
         reportType = type; reportSubject = subjectId;
@@ -253,10 +265,16 @@ public final class Exchange {
             return;
         }
         if (!needsContract(lesson)) { dialog("Chưa thể gửi hợp đồng", "Chỉ gửi hợp đồng cho lịch học đã chấp nhận (không áp dụng cho học thử)."); return; }
-        if (!agreements.signed()) {
-            new AlertDialog.Builder(host).setTitle("Ký hợp đồng cộng tác trước")
-                    .setMessage("Gia sư cần ký hợp đồng cộng tác với hệ thống trước khi gửi hợp đồng dạy cho học viên.")
-                    .setNegativeButton(R.string.cancel, null).setPositiveButton("Ký ngay", (d, w) -> openAgreement()).show();
+        if (!agreements.active()) {
+            AgreementTerm.Phase phase = agreements.phase();
+            String message = phase == AgreementTerm.Phase.EXPIRED ? "Hợp đồng cộng tác của bạn đã hết hạn. Ký lại để tiếp tục gửi hợp đồng dạy cho học viên."
+                    : phase == AgreementTerm.Phase.TERMINATED_WAIT || phase == AgreementTerm.Phase.TERMINATED_CAN_SIGN
+                    ? "Hợp đồng cộng tác đã bị hệ thống chấm dứt do vi phạm nên chưa gửi được hợp đồng dạy. Xem chi tiết trong Hợp đồng cộng tác."
+                    : phase == AgreementTerm.Phase.LEGACY ? "Hợp đồng cộng tác bạn ký trước đây chưa có thời hạn. Ký lại 1 hoặc 2 năm để gửi hợp đồng dạy."
+                    : "Gia sư cần ký hợp đồng cộng tác với hệ thống trước khi gửi hợp đồng dạy cho học viên.";
+            new AlertDialog.Builder(host).setTitle(agreements.signed() ? "Hợp đồng cộng tác chưa hiệu lực" : "Ký hợp đồng cộng tác trước")
+                    .setMessage(message)
+                    .setNegativeButton(R.string.cancel, null).setPositiveButton(phase == AgreementTerm.Phase.TERMINATED_WAIT ? "Xem" : "Ký ngay", (d, w) -> openAgreement()).show();
             return;
         }
         AgreementState.Template template = agreements.template(AgreementState.STUDENT_TUTOR);
