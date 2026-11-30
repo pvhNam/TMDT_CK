@@ -172,9 +172,9 @@ public final class TeachingScheduleFragment extends ScreenFragment {
         LinearLayout form = ui.column(); form.setPadding(ui.dp(22),ui.dp(8),ui.dp(22),0);
         ui.add(form,ui.note(R.drawable.ic_info,item.members.isEmpty()?"Lớp chưa có học viên nên buổi học đổi ngay."
                 :"Học viên sẽ trả lời tham gia được hay bận.\nBuổi học chỉ đổi giờ khi không ai báo bận.",Ui.PALE,Ui.BLUE,Ui.INK));
-        ui.space(form,12); ui.add(form,ui.fact(R.drawable.ic_clock,"Hiện tại: "+session.label(),18,14,Ui.MUTED,false)); ui.space(form,12);
+        ui.space(form,12); ui.add(form,ui.fact(ui.art(R.drawable.ic_registration_clock,18,18),"Hiện tại: "+session.label(),14,Ui.MUTED,false)); ui.space(form,12);
         ui.label(form,"Ngày mới"); TextView dateValue = ui.value(date[0].format(Lesson.DATE));
-        ui.add(form,ui.picker(R.drawable.ic_calendar,dateValue,()->{
+        ui.add(form,ui.picker(ui.art(R.drawable.ic_registration_calendar,22,22),dateValue,()->{
             DatePickerDialog picker = new DatePickerDialog(classroom.context(),R.style.ThemeOverlay_TMDT_Classroom_DatePicker,(view,year,month,day)->{date[0]=LocalDate.of(year,month+1,day);dateValue.setText(date[0].format(Lesson.DATE));},
                     date[0].getYear(),date[0].getMonthValue()-1,date[0].getDayOfMonth());
             picker.getDatePicker().setMinDate(System.currentTimeMillis()-1000); picker.show();
@@ -350,10 +350,10 @@ public final class TeachingScheduleFragment extends ScreenFragment {
 
         LinearLayout table = ui.table();
         ui.tableRow(table,R.drawable.ic_file,"Môn học",lesson.title);
-        ui.tableRow(table,R.drawable.ic_calendar,"Ngày học",lesson.dateLabel());
-        ui.tableRow(table,R.drawable.ic_clock,"Thời gian",lesson.timeLabel());
-        ui.tableRow(table,lesson.online()?R.drawable.ic_video:R.drawable.ic_home_soft,"Hình thức",lesson.mode+(lesson.trial?" · Học thử":""));
-        if (!lesson.address.isEmpty()) ui.tableRow(table,R.drawable.ic_pin,"Địa chỉ",lesson.address);
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_calendar,21,21),"Ngày học",lesson.dateLabel());
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_clock,21,21),"Thời gian",lesson.timeLabel());
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_mode,21,21),"Hình thức",lesson.mode+(lesson.trial?" · Học thử":""));
+        if (!lesson.address.isEmpty()) ui.tableRow(table,ui.art(R.drawable.ic_registration_location,21,21),"Địa chỉ",lesson.address);
         ui.add(view,table); ui.space(view,12);
 
         AlertDialog dialog = ui.dialog().create();
@@ -382,7 +382,7 @@ public final class TeachingScheduleFragment extends ScreenFragment {
         ui.fieldSurface(goal,Ui.PALE,Ui.BORDER); ui.add(view,goal); ui.space(view,12);
 
         LinearLayout price = ui.row(); price.setPadding(ui.dp(14),ui.dp(10),ui.dp(16),ui.dp(10)); ui.fieldSurface(price,Ui.PALE,0);
-        price.addView(ui.icon(R.drawable.ic_wallet,22,Ui.INK)); ui.gap(price,12);
+        price.addView(ui.art(R.drawable.ic_registration_fee,22,22)); ui.gap(price,12);
         ui.weight(price,ui.text("Học phí",16,Ui.INK,false)); price.addView(ui.text(Tutor.money(lesson.total()),19,Ui.INK,true));
         ui.add(view,price); ui.space(view,18);
 
@@ -405,7 +405,7 @@ public final class TeachingScheduleFragment extends ScreenFragment {
         LocalDate[] date = {LocalDate.parse(lesson.date).plusDays(1)}; int[] hour = {lesson.hour, lesson.minute};
         LinearLayout form = ui.column(); form.setPadding(ui.dp(22),ui.dp(8),ui.dp(22),0);
         ui.label(form,"Ngày mới"); TextView dateValue = ui.value(date[0].format(Lesson.DATE));
-        ui.add(form,ui.picker(R.drawable.ic_calendar,dateValue,()->{
+        ui.add(form,ui.picker(ui.art(R.drawable.ic_registration_calendar,22,22),dateValue,()->{
             DatePickerDialog picker = new DatePickerDialog(classroom.context(),R.style.ThemeOverlay_TMDT_Classroom_DatePicker,(view,year,month,day)->{date[0]=LocalDate.of(year,month+1,day);dateValue.setText(date[0].format(Lesson.DATE));},
                     date[0].getYear(),date[0].getMonthValue()-1,date[0].getDayOfMonth());
             picker.getDatePicker().setMinDate(System.currentTimeMillis()-1000); picker.show();

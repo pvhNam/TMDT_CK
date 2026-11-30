@@ -42,6 +42,7 @@ public final class ContractsFragment extends Fragment {
             ExUi.pill(b.status, c.awaits(me) ? "Chờ bạn xác nhận" : c.statusLabel(), ExUi.kind(c));
             b.party.setText((me.equals(c.studentId) ? "Gia sư: " : "Học viên: ") + c.otherName(me));
             b.schedule.setText(c.sessionsLabel() + " · " + c.schedule);
+            ExUi.detailIcon(b.schedule, R.drawable.ic_registration_calendar);
             b.total.setText(ExUi.money(c.total()));
             b.getRoot().setOnClickListener(v -> exchange.openContract(c));
         });

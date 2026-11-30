@@ -45,7 +45,7 @@ public final class PayoutDetailFragment extends PaymentScreen {
                     paid?Ui.GREEN:cancelled?Ui.MUTED:blocked?Ui.RED:Ui.ORANGE,paid?Ui.GREEN_BG:cancelled?Ui.WHITE:blocked?0xFFFFE9EC:Ui.ORANGE_BG));ui.space(card,16);
             ui.add(card,ui.text("Số tiền chi trả",12,Ui.MUTED,false));ui.space(card,6);
             android.widget.TextView amount=ui.text(PaymentState.money(payout.number("amount")),27,Ui.INK,true);amount.setMaxLines(1);amount.setAutoSizeTextTypeUniformWithConfiguration(18,27,1,android.util.TypedValue.COMPLEX_UNIT_SP);ui.add(card,amount);
-            if(payout.time("due_at")>0){ui.space(card,12);ui.add(card,ui.fact(R.drawable.ic_calendar,"Ngày chi trả: "+date(payout.time("due_at")).substring(0,10),18,13,Ui.INK,false));}return card;
+            if(payout.time("due_at")>0){ui.space(card,12);ui.add(card,ui.fact(ui.art(R.drawable.ic_registration_calendar,18,18),"Ngày chi trả: "+date(payout.time("due_at")).substring(0,10),13,Ui.INK,false));}return card;
         },ui.dp(14));
         Map<String,Object> bank=payout.map("bank");
         if("PAID".equals(payout.text("status")))rows.add("bank",bank,()->{

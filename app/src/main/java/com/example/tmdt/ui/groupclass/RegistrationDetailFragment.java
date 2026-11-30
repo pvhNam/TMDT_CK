@@ -89,7 +89,7 @@ public final class RegistrationDetailFragment extends ScreenFragment {
         registrationRow(details,R.drawable.ic_registration_calendar,"Lịch học",item.scheduleLabel());
         registrationRow(details,R.drawable.ic_registration_sessions,"Số buổi",item.sessions+" buổi");
         registrationRow(details,R.drawable.ic_registration_mode,"Hình thức",item.mode);
-        if (!item.address.isEmpty()) ui.tableRow(details,R.drawable.ic_pin,"Địa điểm",item.address);
+        if (!item.address.isEmpty()) registrationRow(details,R.drawable.ic_registration_location,"Địa điểm",item.address);
         if (item.online()) registrationRow(details,R.drawable.ic_registration_room,"Phòng học",item.roomLink.isEmpty()?"Phòng của app":item.roomHost());
         registrationRow(details,R.drawable.ic_registration_fee,"Học phí",item.priceLabel());
         registrationRow(details,R.drawable.ic_registration_capacity,"Sĩ số",item.members.size()+"/"+item.capacity+" học viên");
@@ -151,7 +151,8 @@ public final class RegistrationDetailFragment extends ScreenFragment {
         LinearLayout card = ui.bordered(); ui.pad(card,14,14);
         LinearLayout head = ui.row();
         FrameLayout badge = new FrameLayout(ui.context); ui.fieldSurface(badge,refund?0xFFFFE9EC:Ui.PALE,0);
-        badge.addView(ui.icon(R.drawable.ic_wallet,22,refund?Ui.RED:Ui.BLUE),new FrameLayout.LayoutParams(ui.dp(22),ui.dp(22),Gravity.CENTER));
+        badge.addView(refund?ui.icon(R.drawable.ic_wallet,22,Ui.RED):ui.art(R.drawable.ic_registration_fee,22,22),
+                new FrameLayout.LayoutParams(ui.dp(22),ui.dp(22),Gravity.CENTER));
         head.addView(badge,ui.lp(44,44)); ui.gap(head,12);
         LinearLayout names = ui.column();
         ui.add(names,single(refund?"Hoàn học phí":"Học phí khóa học",16,Ui.INK,true)); ui.space(names,2);

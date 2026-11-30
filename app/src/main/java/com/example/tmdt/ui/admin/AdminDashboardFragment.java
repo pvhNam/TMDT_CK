@@ -43,7 +43,7 @@ public final class AdminDashboardFragment extends AdminScreen {
         rows.add("revenue",Arrays.asList(period,data.signature()),()->AdminRevenueCard.create(ui,data,true,animate),ui.dp(22));
         rows.add("shortcuts",true,()->{
             LinearLayout box=ui.column();ui.section(box,"Truy cập nhanh",17);ui.space(box,10);
-            LinearLayout first=ui.row();ui.weight(first,shortcut(R.drawable.ic_pf_shield,"Duyệt gia sư",()->open("admin_tutors")));ui.gap(first,10);
+            LinearLayout first=ui.row();ui.weight(first,shortcut(R.drawable.ic_pf_shield,getString(R.string.admin_tutor_review_title),()->open("admin_tutors")));ui.gap(first,10);
             ui.weight(first,shortcut(R.drawable.ic_ex_book,"Lớp học và đăng ký",()->host().exchange.openClassesAdmin()));ui.add(box,first);ui.space(box,10);
             LinearLayout second=ui.row();ui.weight(second,shortcut(R.drawable.ic_wallet,"Thu nhập gia sư",()->{money().incomePeriod=money().payrollPeriod;open("admin_income");}));ui.gap(second,10);
             ui.weight(second,shortcut(R.drawable.ic_ex_chart,"Thống kê lớp học",()->host().exchange.openStats()));ui.add(box,second);return box;

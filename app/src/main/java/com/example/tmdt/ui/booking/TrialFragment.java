@@ -46,7 +46,7 @@ public final class TrialFragment extends ScreenFragment {
         body.addView(ui.pill("▣  Trực tuyến",14,Ui.BLUE,Ui.PALE),ui.lp(149,41)); ui.space(body,13);
 
         ui.label(body,"Chọn ngày học"); dateValue = ui.value("");
-        ui.add(body,ui.picker(R.drawable.ic_calendar,dateValue,this::pickDate)); ui.space(body,14);
+        ui.add(body,ui.picker(ui.art(R.drawable.ic_registration_calendar,22,22),dateValue,this::pickDate)); ui.space(body,14);
         TimeRange time = new TimeRange(ui,7,23,30,45,15,30,hour,minute,minutes,(h,mi,m)->{hour=h;minute=mi;minutes=m;});
         hour = time.hour(); minute = time.minute(); minutes = time.minutes();
         ui.add(body,time.view("Chọn giờ học thử")); ui.space(body,14);
@@ -55,7 +55,7 @@ public final class TrialFragment extends ScreenFragment {
         ui.add(body,goal); ui.space(body,14);
         ui.section(body,"Học phí học thử",18); ui.space(body,8);
         LinearLayout price = ui.row(); price.setPadding(ui.dp(13),ui.dp(9),ui.dp(13),ui.dp(9)); ui.cardSurface(price,Ui.PALE,0);
-        price.addView(ui.icon(R.drawable.ic_coin,22,Ui.INK)); ui.gap(price,18); price.addView(ui.text(Tutor.money(Lesson.TRIAL_PRICE),21,Ui.INK,true));
+        price.addView(ui.art(R.drawable.ic_registration_fee,22,22)); ui.gap(price,18); price.addView(ui.text(Tutor.money(Lesson.TRIAL_PRICE),21,Ui.INK,true));
         ui.add(body,price); ui.space(body,6);
         ui.addAction(body,ui.action("Gửi yêu cầu học thử",R.drawable.ic_send,Ui.PRIMARY,this::submit),51);
         render();

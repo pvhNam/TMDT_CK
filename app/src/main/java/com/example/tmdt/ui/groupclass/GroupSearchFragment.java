@@ -155,8 +155,8 @@ public final class GroupSearchFragment extends ScreenFragment {
         LinearLayout teacher = ui.row(); teacher.addView(ui.avatar(item.tutorId,item.tutorName,24)); ui.gap(teacher,8);
         ui.weight(teacher,line(ui.text(item.tutorName,14,Ui.MUTED,false))); ui.add(info,teacher); ui.space(info,8);
         info.addView(availability(item),ui.lp(-2,-2)); ui.weight(top,info); ui.add(card,top); ui.space(card,12);
-        ui.add(card,ui.fact(R.drawable.ic_calendar,"Khai giảng "+item.startLabel()+" · "+item.scheduleLabel(),18,14,Ui.INK,false));
-        ui.add(card,ui.fact(item.online()?R.drawable.ic_video:R.drawable.ic_home_soft,item.sessions+" buổi · "+item.mode,18,14,Ui.INK,false));
+        ui.add(card,ui.fact(ui.art(R.drawable.ic_registration_calendar,18,18),"Khai giảng "+item.startLabel()+" · "+item.scheduleLabel(),14,Ui.INK,false));
+        ui.add(card,ui.fact(ui.art(R.drawable.ic_registration_mode,18,18),item.sessions+" buổi · "+item.mode,14,Ui.INK,false));
         ui.space(card,10); ui.line(card); ui.space(card,12);
         LinearLayout bottom = ui.row(); LinearLayout price = ui.column();
         ui.add(price,line(ui.text(Tutor.money(item.price),17,Ui.BLUE,true))); ui.space(price,2);
@@ -205,7 +205,7 @@ public final class GroupSearchFragment extends ScreenFragment {
         LinearLayout info = ui.column();
         ui.add(info,line(ui.text(item.title,16,Ui.INK,true))); ui.space(info,3);
         ui.add(info,line(ui.text(item.tutorName+" · "+item.subject+" "+item.level,13,Ui.MUTED,false))); ui.space(info,5);
-        LinearLayout when = ui.row(); when.addView(ui.icon(R.drawable.ic_calendar,15,Ui.BLUE)); ui.gap(when,6);
+        LinearLayout when = ui.row(); when.addView(ui.art(R.drawable.ic_registration_calendar,15,15)); ui.gap(when,6);
         ui.weight(when,line(ui.text("Khai giảng "+LocalDate.parse(item.startDate).format(DAY)+" · "+Lesson.range(item.hour,item.minute,item.minutes),13,Ui.INK,false)));
         ui.add(info,when); ui.space(info,5);
         LinearLayout bottom = ui.row();

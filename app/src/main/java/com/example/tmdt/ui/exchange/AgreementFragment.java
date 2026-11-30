@@ -116,8 +116,8 @@ public final class AgreementFragment extends ScreenFragment {
             ui.tableRow(parties,R.drawable.ic_file,"Bên A","Hệ thống TMĐT kết nối gia sư");
             ui.tableRow(parties,R.drawable.ic_user,"Bên B (gia sư)",tutorName);
             if(termKnown){
-                ui.tableRow(parties,R.drawable.ic_calendar,"Thời hạn",signed.years+" năm");
-                ui.tableRow(parties,R.drawable.ic_calendar,"Hiệu lực",AgreementTerm.date(signed.start,zone)+" – "+AgreementTerm.date(signed.end-1,zone));
+                ui.tableRow(parties,ui.art(R.drawable.ic_registration_calendar,21,21),"Thời hạn",signed.years+" năm");
+                ui.tableRow(parties,ui.art(R.drawable.ic_registration_calendar,21,21),"Hiệu lực",AgreementTerm.date(signed.start,zone)+" – "+AgreementTerm.date(signed.end-1,zone));
                 if(signed.renewals>0)ui.tableRow(parties,R.drawable.ic_ex_shield,"Đã gia hạn",signed.renewals+" lần");
             }
             return parties;

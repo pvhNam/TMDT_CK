@@ -64,19 +64,19 @@
             <LinearLayout
                 android:id="@+id/experience_row"
                 style="@style/TutorFactRow">
-                <ImageView style="@style/TutorFactIcon" android:src="@drawable/ic_cap" />
+                <ImageView style="@style/TutorFactIcon" android:src="@drawable/ic_tutor_experience" app:tint="@null" />
                 <TextView android:id="@+id/experience" style="@style/TutorFactText" />
             </LinearLayout>
 
             <LinearLayout style="@style/TutorFactRow">
-                <ImageView android:id="@+id/mode_icon" style="@style/TutorFactIcon" android:src="@drawable/ic_video" />
+                <ImageView android:id="@+id/mode_icon" style="@style/TutorFactIcon" android:src="@drawable/ic_registration_mode" app:tint="@null" />
                 <TextView android:id="@+id/mode" style="@style/TutorFactText" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/region_row"
                 style="@style/TutorFactRow">
-                <ImageView style="@style/TutorFactIcon" android:src="@drawable/ic_pin" />
+                <ImageView style="@style/TutorFactIcon" android:src="@drawable/ic_registration_location" app:tint="@null" />
                 <TextView android:id="@+id/region" style="@style/TutorFactText" />
             </LinearLayout>
 
@@ -164,7 +164,7 @@
                 android:textSize="16sp"
                 android:textStyle="bold"
                 app:cornerRadius="14dp"
-                app:icon="@drawable/ic_calendar"
+                app:icon="@drawable/ic_registration_calendar"
                 app:iconGravity="textStart"
                 app:iconSize="20dp"
                 app:iconTint="#FFFFFF" />

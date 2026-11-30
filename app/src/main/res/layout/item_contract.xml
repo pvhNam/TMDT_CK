@@ -61,7 +61,6 @@
     <TextView
         android:id="@+id/schedule"
         style="@style/ExInfoRow"
-        android:drawableStart="@drawable/ic_calendar"
         android:textSize="13sp" />
 
     <View android:layout_width="match_parent" android:layout_height="1dp"

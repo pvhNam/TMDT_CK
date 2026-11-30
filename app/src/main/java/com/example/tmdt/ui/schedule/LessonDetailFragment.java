@@ -30,7 +30,7 @@ public final class LessonDetailFragment extends ScreenFragment {
         TextView title = ui.text(lesson.title,24,Ui.INK,true); title.setMaxLines(2); titleRow.addView(title); ui.gap(titleRow,10);
         titleRow.addView(ui.lessonStatus(lesson)); ui.add(heading,titleRow); ui.space(heading,10);
         ui.add(heading,ui.text(lesson.goal,16,Ui.MUTED,false));
-        ui.weight(summary,heading); ui.gap(summary,8); summary.addView(ui.icon(R.drawable.ic_cap,48,Ui.BLUE));
+        ui.weight(summary,heading); ui.gap(summary,8); summary.addView(ui.art(R.drawable.ic_tutor_experience,48,48));
         ui.add(body,summary); ui.space(body,11);
 
         LinearLayout profile = ui.row(); profile.setPadding(ui.dp(9),ui.dp(9),ui.dp(9),ui.dp(9)); ui.cardSurface(profile,Ui.WHITE,Ui.BORDER);
@@ -41,11 +41,11 @@ public final class LessonDetailFragment extends ScreenFragment {
         ui.weight(profile,info); ui.add(body,profile);
 
         LinearLayout table = ui.table();
-        ui.tableRow(table,R.drawable.ic_calendar,"Ngày học",lesson.dateLabel());
-        ui.tableRow(table,R.drawable.ic_clock,"Thời gian",lesson.timeLabel());
-        ui.tableRow(table,lesson.mode.equals("Tại nhà")?R.drawable.ic_home_soft:R.drawable.ic_video,"Hình thức",lesson.mode+(lesson.trial?" · Học thử":""));
-        if (!lesson.address.isEmpty()) ui.tableRow(table,R.drawable.ic_pin,"Địa chỉ",lesson.address);
-        ui.tableRow(table,R.drawable.ic_hourglass,"Thời lượng",lesson.minutes+" phút");
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_calendar,21,21),"Ngày học",lesson.dateLabel());
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_clock,21,21),"Thời gian",lesson.timeLabel());
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_mode,21,21),"Hình thức",lesson.mode+(lesson.trial?" · Học thử":""));
+        if (!lesson.address.isEmpty()) ui.tableRow(table,ui.art(R.drawable.ic_registration_location,21,21),"Địa chỉ",lesson.address);
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_updated,21,21),"Thời lượng",lesson.minutes+" phút");
         ui.add(body,table); ui.space(body,12);
 
         if (!lesson.learnerName.isEmpty()) { ui.label(body,"Người học"); ui.add(body,ui.text(lesson.learnerName,16,Ui.INK,false)); ui.space(body,12); }
@@ -54,7 +54,7 @@ public final class LessonDetailFragment extends ScreenFragment {
         goal.setMinHeight(ui.dp(46)); ui.cardSurface(goal,Ui.PALE,Ui.BORDER); ui.add(body,goal); ui.space(body,12);
 
         LinearLayout price = ui.row(); price.setPadding(ui.dp(13),ui.dp(11),ui.dp(16),ui.dp(11)); ui.cardSurface(price,Ui.PALE,0);
-        price.addView(ui.icon(R.drawable.ic_wallet,22,Ui.INK)); ui.gap(price,12);
+        price.addView(ui.art(R.drawable.ic_registration_fee,22,22)); ui.gap(price,12);
         ui.weight(price,ui.text("Học phí",17,Ui.INK,false)); price.addView(ui.text(Tutor.money(lesson.total()),20,Ui.INK,true));
         ui.add(body,price); ui.space(body,10);
         if(lesson.confirmed()){

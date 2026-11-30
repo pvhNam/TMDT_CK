@@ -173,23 +173,19 @@
 
                 <TextView
                     android:id="@+id/sessions_view"
-                    style="@style/ExInfoRow"
-                    android:drawableStart="@drawable/ic_ex_list" />
+                    style="@style/ExInfoRow" />
 
                 <TextView
                     android:id="@+id/schedule_view"
-                    style="@style/ExInfoRow"
-                    android:drawableStart="@drawable/ic_calendar" />
+                    style="@style/ExInfoRow" />
 
                 <TextView
                     android:id="@+id/start_view"
-                    style="@style/ExInfoRow"
-                    android:drawableStart="@drawable/ic_calendar" />
+                    style="@style/ExInfoRow" />
 
                 <TextView
                     android:id="@+id/mode_view"
-                    style="@style/ExInfoRow"
-                    android:drawableStart="@drawable/ic_laptop" />
+                    style="@style/ExInfoRow" />
             </LinearLayout>
 
             <!-- Gia sư soạn hợp đồng: chỉ sửa môn, số buổi, học phí; lịch, thời lượng, hình thức theo buổi học đã đặt -->

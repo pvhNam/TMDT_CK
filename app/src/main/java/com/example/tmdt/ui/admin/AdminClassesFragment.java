@@ -100,14 +100,14 @@ public final class AdminClassesFragment extends ManageScreen {
         LinearLayout content = ui.column();
         LinearLayout table = ui.table();
         ui.tableRow(table, R.drawable.ic_ex_book, "Môn học", c.subject + (c.level.isEmpty() ? "" : " · " + c.level));
-        ui.tableRow(table, R.drawable.ic_cap, "Gia sư", c.tutorName.isEmpty() ? "—" : c.tutorName);
-        ui.tableRow(table, R.drawable.ic_laptop, "Hình thức", c.mode.isEmpty() ? "—" : c.mode);
-        ui.tableRow(table, R.drawable.ic_calendar, "Bắt đầu", c.startDate.isEmpty() ? "—" : c.startDate);
-        ui.tableRow(table, R.drawable.ic_clock, "Số buổi", String.valueOf(c.sessions));
-        ui.tableRow(table, R.drawable.ic_users, "Sĩ số", c.members + "/" + c.capacity);
-        ui.tableRow(table, R.drawable.ic_coin, "Học phí", vnd(c.price));
-        ui.tableRow(table, R.drawable.ic_info, "Trạng thái", AdminStats.statusLabel(c.status));
-        ui.tableRow(table, R.drawable.ic_calendar, "Ngày tạo", date(c.createdAt));
+        ui.tableRow(table,ui.art(R.drawable.ic_tutor_experience,21,21),"Gia sư", c.tutorName.isEmpty() ? "—" : c.tutorName);
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_mode,21,21),"Hình thức", c.mode.isEmpty() ? "—" : c.mode);
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_calendar,21,21),"Bắt đầu", c.startDate.isEmpty() ? "—" : c.startDate);
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_sessions,21,21),"Số buổi", String.valueOf(c.sessions));
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_capacity,21,21),"Sĩ số", c.members + "/" + c.capacity);
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_fee,21,21),"Học phí", vnd(c.price));
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_status,21,21),"Trạng thái", AdminStats.statusLabel(c.status));
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_calendar,21,21),"Ngày tạo", date(c.createdAt));
         ui.add(content, table); ui.space(content, 14);
         List<ManageState.Registration> regs = manage().registrationsOfClass(c.id);
         ui.add(content, ui.text("Đăng ký vào lớp (" + regs.size() + ")", 16, Ui.INK, true)); ui.space(content, 6);
@@ -127,15 +127,15 @@ public final class AdminClassesFragment extends ManageScreen {
         LinearLayout table = ui.table();
         ui.tableRow(table, R.drawable.ic_field_user, "Tài khoản đăng ký", r.studentName.isEmpty() ? "—" : r.studentName);
         if (!r.learner.isEmpty()) ui.tableRow(table, R.drawable.ic_users, "Người học", r.learner);
-        ui.tableRow(table, R.drawable.ic_cap, "Gia sư", r.tutorName.isEmpty() ? "—" : r.tutorName);
+        ui.tableRow(table,ui.art(R.drawable.ic_tutor_experience,21,21),"Gia sư", r.tutorName.isEmpty() ? "—" : r.tutorName);
         ui.tableRow(table, R.drawable.ic_ex_book, r.group() ? "Lớp" : "Nội dung", r.title.isEmpty() ? r.subject : r.title);
         if (!r.group()) {
-            ui.tableRow(table, R.drawable.ic_clock, "Lịch học", r.startAt <= 0 ? "—" : date(r.startAt) + " " +
+            ui.tableRow(table,ui.art(R.drawable.ic_registration_calendar,21,21),"Lịch học", r.startAt <= 0 ? "—" : date(r.startAt) + " " +
                     java.time.Instant.ofEpochMilli(r.startAt).atZone(ZONE).toLocalTime().withSecond(0).withNano(0));
-            ui.tableRow(table, R.drawable.ic_coin, "Học phí", r.trial ? "Học thử" : vnd(r.price));
-        } else ui.tableRow(table, R.drawable.ic_coin, "Học phí lớp", vnd(r.price));
-        ui.tableRow(table, R.drawable.ic_info, "Trạng thái", AdminStats.statusLabel(r.statusKey()));
-        ui.tableRow(table, R.drawable.ic_calendar, "Ngày gửi", date(r.createdAt));
+            ui.tableRow(table,ui.art(R.drawable.ic_registration_fee,21,21),"Học phí", r.trial ? "Học thử" : vnd(r.price));
+        } else ui.tableRow(table,ui.art(R.drawable.ic_registration_fee,21,21),"Học phí lớp", vnd(r.price));
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_status,21,21),"Trạng thái", AdminStats.statusLabel(r.statusKey()));
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_sent,21,21),"Ngày gửi", date(r.createdAt));
         ui.add(content, table);
         ui.space(content, 10);
         ui.add(content, ui.note(R.drawable.ic_info, "Duyệt, huỷ hoặc hoàn tiền do gia sư và học viên thực hiện trong luồng của họ; quản trị viên theo dõi tại đây.", Ui.PALE, Ui.BLUE, Ui.INK));

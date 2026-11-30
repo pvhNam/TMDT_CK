@@ -164,7 +164,7 @@ public final class TutorProfileFragment extends Fragment {
         // Online mode
         if (onlineAllowed) {
             binding.cardModeOnline.setBackgroundResource(R.drawable.bg_mode_card_active);
-            binding.ivModeOnline.setImageTintList(ContextCompat.getColorStateList(requireContext(), R.color.tutor_blue));
+            binding.ivModeOnline.setImageTintList(null);
             binding.tvModeOnlineTitle.setTextColor(ContextCompat.getColor(requireContext(), R.color.tutor_ink));
             binding.tvModeOnlineBadge.setText(R.string.tutor_profile_mode_supported);
             binding.tvModeOnlineBadge.setTextColor(0xFF009D70);
@@ -181,7 +181,7 @@ public final class TutorProfileFragment extends Fragment {
         // Home mode
         if (homeAllowed) {
             binding.cardModeHome.setBackgroundResource(R.drawable.bg_mode_card_active);
-            binding.ivModeHome.setImageTintList(ContextCompat.getColorStateList(requireContext(), R.color.tutor_blue));
+            binding.ivModeHome.setImageTintList(null);
             binding.tvModeHomeTitle.setTextColor(ContextCompat.getColor(requireContext(), R.color.tutor_ink));
             binding.tvModeHomeBadge.setText(R.string.tutor_profile_mode_supported);
             binding.tvModeHomeBadge.setTextColor(0xFF009D70);

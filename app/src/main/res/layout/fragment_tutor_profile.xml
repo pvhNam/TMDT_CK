@@ -252,9 +252,8 @@
                         <ImageView
                             android:layout_width="22dp"
                             android:layout_height="22dp"
-                            android:src="@drawable/ic_cap"
-                            android:contentDescription="@null"
-                            app:tint="@color/theme_text_006bff" />
+                            android:src="@drawable/ic_tutor_experience"
+                            android:contentDescription="@null" />
 
                         <TextView
                             android:id="@+id/tv_stat_experience"
@@ -291,9 +290,8 @@
                         <ImageView
                             android:layout_width="20dp"
                             android:layout_height="20dp"
-                            android:src="@drawable/ic_users"
-                            android:contentDescription="@null"
-                            app:tint="@color/theme_text_006bff" />
+                            android:src="@drawable/ic_registration_capacity"
+                            android:contentDescription="@null" />
 
                         <TextView
                             android:id="@+id/tv_stat_students"
@@ -375,8 +373,7 @@
                                 android:id="@+id/iv_mode_online"
                                 android:layout_width="22dp"
                                 android:layout_height="22dp"
-                                android:src="@drawable/ic_laptop"
-                                app:tint="@color/theme_text_006bff"
+                                android:src="@drawable/ic_registration_mode"
                                 android:contentDescription="@null" />
 
                             <TextView
@@ -434,8 +431,7 @@
                                 android:id="@+id/iv_mode_home"
                                 android:layout_width="22dp"
                                 android:layout_height="22dp"
-                                android:src="@drawable/ic_home"
-                                app:tint="@color/theme_text_006bff"
+                                android:src="@drawable/ic_registration_location"
                                 android:contentDescription="@null" />
 
                             <TextView
@@ -569,7 +565,7 @@
                 android:textColor="#FFFFFF"
                 android:textSize="15sp"
                 app:backgroundTint="#006BFF"
-                app:icon="@drawable/ic_calendar"
+                app:icon="@drawable/ic_registration_calendar"
                 app:iconTint="#FFFFFF"
                 app:iconSize="20dp"
                 app:cornerRadius="@dimen/soft_button_radius"

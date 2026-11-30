@@ -25,9 +25,9 @@ public final class ClassFullFragment extends ScreenFragment {
         top.addView(badge,ui.lp(62,59)); ui.gap(top,13);
         LinearLayout title = ui.column(); ui.add(title,ui.text(item.title,21,Ui.INK,true)); ui.space(title,8);
         ui.add(title,ui.text(item.tutorName,18,Ui.INK,false)); ui.weight(top,title); ui.add(card,top); ui.space(card,14);
-        ui.add(card,ui.fact(R.drawable.ic_calendar,item.scheduleLabel(),23,16,Ui.INK,false)); ui.space(card,11);
-        ui.add(card,ui.fact(R.drawable.ic_coin,item.priceLabel(),23,16,Ui.INK,false)); ui.space(card,11);
-        ui.add(card,ui.fact(R.drawable.ic_pin,item.address.isEmpty()?"Học trực tuyến":"Học trực tiếp tại "+item.address,23,14,Ui.INK,false));
+        ui.add(card,ui.fact(ui.art(R.drawable.ic_registration_calendar,23,23),item.scheduleLabel(),16,Ui.INK,false)); ui.space(card,11);
+        ui.add(card,ui.fact(ui.art(R.drawable.ic_registration_fee,23,23),item.priceLabel(),16,Ui.INK,false)); ui.space(card,11);
+        ui.add(card,ui.fact(ui.art(item.address.isEmpty()?R.drawable.ic_registration_mode:R.drawable.ic_registration_location,23,23),item.address.isEmpty()?"Học trực tuyến":"Học trực tiếp tại "+item.address,14,Ui.INK,false));
         ui.add(body,card);
         ClassQuestionEntry.add(this,ui,body,item.id);
 

@@ -61,7 +61,7 @@ abstract class AdminScreen extends ScreenFragment {
         LinearLayout row=ui.row(),symbol=ui.row();ui.pad(row,14,12);row.setMinimumHeight(ui.dp(66));
         symbol.setGravity(android.view.Gravity.CENTER);ui.surface(symbol,Ui.PALE,12,0);
         symbol.addView(ui.icon(icon,21,Ui.BLUE));row.addView(symbol,ui.lp(38,38));ui.gap(row,12);
-        android.widget.TextView label=ui.text(title,15,Ui.INK,true);label.setMaxLines(2);ui.weight(row,label);ui.gap(row,8);
+        android.widget.TextView label=ui.text(title,15,Ui.INK,true);label.setIncludeFontPadding(true);ui.weight(row,label);ui.gap(row,8);
         if(!badge.isEmpty()){row.addView(ui.pill(badge,11,Ui.BLUE,Ui.PALE));ui.gap(row,6);}
         row.addView(ui.text("›",23,Ui.MUTED,false));row.setContentDescription(title+(badge.isEmpty()?"":", "+badge));
         ui.clickable(row,()->{if(!state().busy)run.run();});ui.add(card,row);
@@ -71,7 +71,7 @@ abstract class AdminScreen extends ScreenFragment {
         LinearLayout row=ui.row();LinearLayout symbol=ui.row();symbol.setGravity(android.view.Gravity.CENTER);
         ui.surface(symbol,Ui.PALE,13,0);symbol.addView(ui.icon(icon,23,Ui.BLUE));row.addView(symbol,ui.lp(40,40));
         ui.weight(row,new View(requireContext()));row.addView(ui.text("›",22,Ui.MUTED,false));ui.add(card,row);ui.space(card,12);
-        android.widget.TextView label=ui.text(title,15,Ui.INK,true);label.setMaxLines(2);ui.add(card,label);
+        android.widget.TextView label=ui.text(title,15,Ui.INK,true);label.setIncludeFontPadding(true);ui.add(card,label);
         card.setContentDescription(title);ui.clickable(card,()->{if(!state().busy)run.run();});return card;
     }
     protected LinearLayout statistic(String title,String value,Runnable click){
