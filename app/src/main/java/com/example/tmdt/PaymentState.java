@@ -154,6 +154,8 @@ public final class PaymentState extends ViewModel {
     public void open(String type,String source,String from,String student){requestedType=type;requestedSource=source;requestedStudent=student;selected=id(type,source);origin=from;error="";notice="";destination="payment_detail";watchSessions();changed();}
     public void openExisting(String id,String from){selected=id;requestedType="";requestedSource="";origin=from;error="";notice="";destination="payment_detail";watchSessions();changed();}
     public Row current(){return payments.get(selected);}
+    /** False while it is still unknown whether the opened item has a payment. */
+    public boolean paymentsLoaded(){return loadedReads.contains(admin?"payments":requestedStudent.equals(owner)?"student-payments":"tutor-payments");}
     public Row paymentFor(String type,String source){return payments.get(id(type,source));}
     public boolean paid(String type,String source){Row row=paymentFor(type,source);return row!=null&&"PAID".equals(row.text("status"));}
     public boolean configured(){return api.configured();}
