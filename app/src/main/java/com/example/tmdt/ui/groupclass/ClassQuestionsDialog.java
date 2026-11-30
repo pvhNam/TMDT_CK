@@ -163,7 +163,10 @@ public final class ClassQuestionsDialog extends DialogFragment {
                 .append('|').append(state.tutorId()).append('|').append(state.repliesLoading()).append('|').append(state.repliesError())
                 .append('|').append(state.hasMoreReplies());
         if (available) {
-            for (GroupClassQuestion question : state.questions()) appendKey(key, question);
+            for (GroupClassQuestion question : state.questions()) {
+                appendKey(key, question);
+                key.append('|').append(state.replyCount(question.id));
+            }
             for (GroupClassQuestion reply : state.replies()) appendKey(key, reply);
         }
         String nextKey = key.toString();
@@ -177,6 +180,9 @@ public final class ClassQuestionsDialog extends DialogFragment {
             row.classQuestionTutorBadge.setVisibility(question.authorId.equals(state.tutorId()) ? View.VISIBLE : View.GONE);
             row.classQuestionDate.setText(date(question.createdAtMillis));
             row.classQuestionContent.setText(question.content);
+            Long count = state.replyCount(question.id);
+            row.replyCount.setVisibility(count == null ? View.GONE : View.VISIBLE);
+            if (count != null) row.replyCount.setText(getString(R.string.thread_reply_count, count));
             boolean expanded = question.id.equals(state.replyToId());
             boolean writable = state.signedIn() && !state.readOnly();
             row.replyToClassQuestion.setText(writable ? R.string.class_questions_reply
