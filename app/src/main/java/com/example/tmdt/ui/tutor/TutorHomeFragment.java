@@ -23,7 +23,7 @@ import com.example.tmdt.Tutor;
 public final class TutorHomeFragment extends ScreenFragment {
     @Override protected Object dataSnapshot(){
         com.example.tmdt.AgreementState agreement=((com.example.tmdt.MainActivity)requireActivity()).exchange.agreements;
-        return com.example.tmdt.ui.common.RenderSnapshot.of(classroom,agreement.agreementLoaded(),agreement.signed(),agreement.outdated());
+        return com.example.tmdt.ui.common.RenderSnapshot.of(classroom,agreement.agreementLoaded(),agreement.phase());
     }
     private boolean allRequests;
     private LinearLayout requests;
@@ -51,7 +51,7 @@ public final class TutorHomeFragment extends ScreenFragment {
         mode.setContentDescription("Chế độ gia sư. Chạm để chuyển về chế độ học viên"); hello.addView(mode,ui.lp(-2,27));
         ui.weight(top,hello);
         top.addView(ui.iconButton(R.drawable.ic_wallet,Ui.BLUE,"Ví gia sư",()->classroom.show("tutor_wallet")));
-        top.addView(ui.iconButton(R.drawable.ic_bell,Ui.INK,"Thông báo",()->classroom.dialog("Thông báo","Chức năng này hiện chưa khả dụng.")));
+        top.addView(ui.iconButton(R.drawable.ic_bell,Ui.INK,"Thông báo",classroom::showNotifications));
         ui.add(body,top); ui.space(body,10);
         agreementCard(body);
 
@@ -92,6 +92,8 @@ public final class TutorHomeFragment extends ScreenFragment {
         sectionTitle(body,"Lịch dạy hôm nay",()->{classroom.teachingDay=LocalDate.now();classroom.show("teaching");});
         for (Lesson lesson : today) { ui.add(body,todayCard(lesson)); ui.space(body,10); }
         for (GroupClass.Session session : classesToday) { ui.add(body,classTodayCard(session)); ui.space(body,10); }
+        if (today.isEmpty() && classesToday.isEmpty())
+            ui.add(body,classroom.emptyState(R.drawable.ic_calendar,"Hôm nay không có buổi dạy","Các buổi dạy và buổi học nhóm trong ngày sẽ hiện ở đây.",null,null));
         return root;
     }
 
@@ -153,6 +155,12 @@ public final class TutorHomeFragment extends ScreenFragment {
         requestsToggle.setText(allRequests?"Thu gọn":"Xem tất cả");
         requestsToggle.setContentDescription(allRequests?"Thu gọn yêu cầu mới":"Xem tất cả yêu cầu mới");
         requests.removeAllViews(); int shown = 0;
+        if (pending.isEmpty() && waitingRegistrations() == 0) {
+            requestsToggle.setVisibility(View.GONE);
+            ui.add(requests,classroom.emptyState(R.drawable.ic_mail,"Chưa có yêu cầu mới","Yêu cầu đặt lịch và đăng ký lớp của học viên sẽ hiện ở đây.",null,null));
+            ui.space(requests,10); return;
+        }
+        requestsToggle.setVisibility(View.VISIBLE);
         for (Lesson lesson : pending) {
             if (!allRequests && shown == 1) break;
             ui.add(requests,requestCard(lesson.studentId,lesson.studentName,lesson.title,
@@ -168,6 +176,12 @@ public final class TutorHomeFragment extends ScreenFragment {
                 ui.space(requests,10); shown++;
             }
         }
+    }
+
+    private int waitingRegistrations() {
+        int count = 0;
+        for (GroupClass item : classroom.store.classes) if (item.tutorId.equals(classroom.me())) count += item.pendingCount();
+        return count;
     }
 
     private View requestCard(String userId, String name, String title, String when, String status, String action, Runnable click) {
@@ -207,12 +221,21 @@ public final class TutorHomeFragment extends ScreenFragment {
         ui.add(info,row); ui.weight(card,info); return card;
     }
 
-    /** UC23: gia sư chưa ký (hoặc cần ký lại) hợp đồng cộng tác với hệ thống thì thấy thẻ nhắc ở đầu trang. */
+    /** UC23: hợp đồng cộng tác chưa ký, sắp hết hạn, hết hạn hoặc bị chấm dứt thì thấy thẻ nhắc ở đầu trang. */
     private void agreementCard(LinearLayout body) {
         com.example.tmdt.AgreementState agreements=((com.example.tmdt.MainActivity)requireActivity()).exchange.agreements;
-        if(!agreements.agreementLoaded()||(agreements.signed()&&!agreements.outdated()))return;
-        LinearLayout note=ui.note(R.drawable.ic_file,agreements.signed()?"Hợp đồng cộng tác có phiên bản mới. Chạm để đọc và ký lại."
-                :"Ký hợp đồng cộng tác với hệ thống để gửi hợp đồng dạy cho học viên. Chạm để ký.",Ui.ORANGE_BG,Ui.ORANGE,Ui.INK);
+        if(!agreements.agreementLoaded())return;
+        com.example.tmdt.AgreementTerm.Phase phase=agreements.phase();
+        String text;
+        switch(phase){
+            case ACTIVE:case RENEWED:return;
+            case EXPIRING:text="Hợp đồng cộng tác sắp hết hạn. Chạm để gia hạn.";break;
+            case EXPIRED:text="Hợp đồng cộng tác đã hết hạn. Chạm để ký lại và tiếp tục gửi hợp đồng dạy.";break;
+            case TERMINATED_WAIT:case TERMINATED_CAN_SIGN:text="Hợp đồng cộng tác đã bị chấm dứt do vi phạm. Chạm để xem chi tiết.";break;
+            case LEGACY:text="Hợp đồng cộng tác cần ký lại theo thời hạn 1–2 năm. Chạm để ký.";break;
+            default:text="Ký hợp đồng cộng tác với hệ thống để gửi hợp đồng dạy cho học viên. Chạm để ký.";
+        }
+        LinearLayout note=ui.note(R.drawable.ic_file,text,Ui.ORANGE_BG,Ui.ORANGE,Ui.INK);
         ui.clickable(note,()->((com.example.tmdt.MainActivity)requireActivity()).exchange.openAgreement());
         ui.add(body,note);ui.space(body,12);
     }
