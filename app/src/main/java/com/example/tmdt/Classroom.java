@@ -345,8 +345,31 @@ public final class Classroom {
     public void openRegistration(GroupClass item){classId=item.id;show("registration");}
     /** Tutors switch between their teaching view and their own student view. */
     public void setTutorMode(boolean value){
+        setTutorMode(value, null);
+    }
+    private void setTutorMode(boolean value, String destination){
         if(value&&!isTutor())return;
-        tutorView=value;preferences.edit().putBoolean("tutor_mode_"+host.account.uid(),value).apply();show(root());
+        tutorView=value;
+        preferences.edit().putBoolean("tutor_mode_"+host.account.uid(),value).apply();
+        show(destination==null?root():destination);
+    }
+    public void openStudyHistory(){
+        scheduleTab=2;
+        if(tutorMode())setTutorMode(false,"schedule");
+        else show("schedule");
+    }
+    public int completedStudySessions(){
+        String uid=me();
+        if(uid.isEmpty())return 0;
+        int count=0;
+        for(Lesson lesson:lessons){
+            if(uid.equals(lesson.studentId)&&lesson.confirmed()&&lesson.ended())count++;
+        }
+        for(GroupClass item:store.classes){
+            if(item.cancelled()||!item.members.contains(uid))continue;
+            for(GroupClass.Session session:item.sessionList())if(session.ended())count++;
+        }
+        return count;
     }
     public void openRoom(Lesson lesson){
         if(!host.payments.paid("LESSON",lesson.id)){host.openPayment("LESSON",lesson.id);return;}

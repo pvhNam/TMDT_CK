@@ -40,7 +40,7 @@ public final class PaymentState extends ViewModel {
     public String owner="",selected="",selectedPayout="",selectedRefund="",requestedType="",requestedSource="",requestedStudent="",origin="account",destination,error="",notice="";
     public String incomePeriod=YearMonth.now(ZoneId.of("Asia/Ho_Chi_Minh")).toString(),payrollPeriod=YearMonth.now(ZoneId.of("Asia/Ho_Chi_Minh")).minusMonths(1).toString();
     public boolean admin,tutor,busy;
-    public int adminPaymentTab, tutorIncomeTab;
+    public int adminPaymentTab;
     public ReportPeriod tutorRevenuePeriod=ReportPeriod.month(ReportPeriod.currentMonth());
     public TutorPaymentsStatus tutorPaymentsStatus=TutorPaymentsStatus.UNAVAILABLE;
     public int payrollFilter;
@@ -60,7 +60,6 @@ public final class PaymentState extends ViewModel {
         if(bankListener!=null)bankListener.remove();bankListener=null;
         if(walletListener!=null)walletListener.remove();walletListener=null;
         owner=next;admin=profile!=null&&"ADMIN".equals(profile.role);tutor=profile!=null&&profile.tutor;
-        tutorIncomeTab=0;
         tutorRevenuePeriod=ReportPeriod.month(ReportPeriod.currentMonth());
         tutorPaymentsStatus=!owner.isEmpty()&&tutor?TutorPaymentsStatus.LOADING:TutorPaymentsStatus.UNAVAILABLE;
         payments.clear();earnings.clear();payouts.clear();refunds.clear();sessions.clear();sources.clear();readFailures.clear();loadedReads.clear();bank.clear();busy=false;error="";notice="";
@@ -185,8 +184,14 @@ public final class PaymentState extends ViewModel {
     public void beginWithdrawal(){clearFeedback();withdrawalDraft="";withdrawalRequestId=owner+"_"+UUID.randomUUID();destination="withdraw_funds";changed();}
     public void requestWithdrawal(long amount,String requestId,Map<String,Object> bank){
         request("POST","/wallet/withdrawals",json("amount",amount,"request_id",requestId,"bank",new JSONObject(bank)),r->{
-            String status=r.optString("status");notice=TutorWallet.withdrawalStatus(status);withdrawalDraft="";withdrawalRequestId="";
-            if(TutorWallet.withdrawing(status)){selectedWithdrawal=r.optString("id",requestId);withdrawalOrigin="tutor_wallet";destination="withdrawal_detail";}else destination="tutor_wallet";
+            String status=r.optString("status");
+            withdrawalDraft="";withdrawalRequestId="";
+            if(TutorWallet.withdrawing(status)||(sandbox()&&"PAID".equals(status))){
+                selectedWithdrawal=r.optString("id",requestId);
+                withdrawalOrigin="tutor_wallet";destination="withdrawal_detail";
+            }else{
+                notice=TutorWallet.withdrawalStatus(status);destination="tutor_wallet";
+            }
         });
     }
     public void openWithdrawal(String id,String from){selectedWithdrawal=id;withdrawalOrigin=from;clearFeedback();destination="withdrawal_detail";changed();}

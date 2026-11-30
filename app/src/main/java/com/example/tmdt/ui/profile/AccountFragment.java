@@ -16,6 +16,12 @@ public final class AccountFragment extends AccountFragmentBase {
     @Override protected void bindFields(View view){
         binding=FragmentAccountBinding.bind(view);
         roundAvatar(binding.avatar.avatarInitials);roundAvatar(binding.avatar.avatarPhoto);
+        binding.rowStudyHistory.setOnClickListener(v->{
+            state.clearFeedback();
+            host().hideKeyboard();
+            host().classroom.openStudyHistory();
+        });
+        host().classroom.changes().observe(getViewLifecycleOwner(),ignored->renderStudyHistory());
         binding.rowInfo.setOnClickListener(v->{
             boolean open=binding.infoDetails.getVisibility()!=View.VISIBLE;
             com.example.tmdt.ui.common.Motion.change((android.view.ViewGroup)binding.infoDetails.getParent());
@@ -65,13 +71,14 @@ public final class AccountFragment extends AccountFragmentBase {
     @Override protected void renderState(){
         UserProfile profile=state.profile();
         binding.profileContent.setVisibility(profile==null?View.GONE:View.VISIBLE);
+        binding.profileLoadingLabel.setVisibility(profile==null&&state.isLoadingProfile()?View.VISIBLE:View.GONE);
         binding.retry.setVisibility(profile==null&&!state.isBusy()?View.VISIBLE:View.GONE);
         if(profile==null)return;
         binding.paymentsLabel.setText("ADMIN".equals(profile.role)?"Quản lý thanh toán & chi trả":profile.tutor?"Ví & thanh toán":"Thanh toán của tôi");
         AvatarRenderer.render(binding.avatar,profile.avatar,profile.name);
         binding.name.setText(profile.name);
-        // TODO: replace with real counts (completed lessons / favourite tutors) once Classroom exposes them.
-        binding.statLessons.setText("0");binding.statFavorites.setText(String.valueOf(com.example.tmdt.FavoriteTutors.count(requireContext())));
+        renderStudyHistory();
+        binding.statFavorites.setText(String.valueOf(com.example.tmdt.FavoriteTutors.count(requireContext())));
         binding.tutorAction.setText(profile.tutor?(host().classroom.tutorMode()?R.string.tutor_switch_student:R.string.tutor_switch):R.string.tutor_register);
         binding.tutorTitle.setText(profile.tutor?R.string.tutor_manage_title:R.string.tutor_invite);
         binding.tutorCaption.setText(profile.tutor?R.string.tutor_manage_caption:R.string.tutor_invite_caption);
@@ -98,6 +105,12 @@ public final class AccountFragment extends AccountFragmentBase {
         if(binding==null)return;
         int waiting=host().exchange.contracts.awaitingMe();
         binding.contractsLabel.setText(waiting>0?getString(R.string.ex_menu_contracts)+" ("+waiting+" chờ xác nhận)":getString(R.string.ex_menu_contracts));
+    }
+    private void renderStudyHistory(){
+        if(binding==null)return;
+        int count=host().classroom.completedStudySessions();
+        binding.statLessons.setText(String.valueOf(count));
+        binding.rowStudyHistory.setContentDescription("Xem lịch sử, "+count+" buổi đã học");
     }
     private void value(TextView view,String value){view.setText(value.isEmpty()?getString(R.string.not_updated):value);}
     @Override public void onDestroyView(){super.onDestroyView();binding=null;}

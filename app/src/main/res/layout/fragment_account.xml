@@ -35,11 +35,20 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
+                <TextView
+                    android:id="@+id/profile_loading_label"
+                    style="@style/BodyText"
+                    android:gravity="center"
+                    android:paddingVertical="12dp"
+                    android:text="@string/loading_profile"
+                    android:textColor="@color/app_muted"
+                    android:visibility="gone" />
                 <LinearLayout
                     android:id="@+id/profile_content"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:visibility="gone">
                     <!-- Header: avatar + name + role + edit -->
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -111,6 +120,7 @@
                         android:layout_marginTop="16dp"
                         android:orientation="horizontal">
                         <LinearLayout
+                            android:id="@+id/row_study_history"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -119,6 +129,8 @@
                             android:gravity="center_horizontal"
                             android:paddingTop="16dp"
                             android:paddingBottom="14dp"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackground"
                             android:background="@drawable/bg_tutor_surface">
                             <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/ic_pf_calendar" android:importantForAccessibility="no" />
                             <TextView android:id="@+id/stat_lessons" style="@style/ProfileStatNumber" android:text="0" tools:text="8" />
@@ -293,7 +305,8 @@
                     android:id="@+id/retry"
                     style="@style/ReferenceOutline"
                     android:text="@string/retry_profile"
-                    android:contentDescription="@string/retry_profile" />
+                    android:contentDescription="@string/retry_profile"
+                    android:visibility="gone" />
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/sign_out"
                     style="@style/ReferenceLink"

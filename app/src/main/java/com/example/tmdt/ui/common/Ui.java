@@ -252,17 +252,23 @@ public final class Ui {
     /** Thông tin chi tiết: bordered list of icon, label and right-aligned value rows. */
     public LinearLayout table() { LinearLayout table = column(); table.setPadding(dp(11),dp(3),dp(14),dp(3)); cardSurface(table,WHITE,BORDER); return table; }
     public void tableRow(LinearLayout table, int icon, String label, String value) {
+        tableRow(table, icon(icon,21,INK), label, value);
+    }
+    public void tableRow(LinearLayout table, ImageView icon, String label, String value) {
         if (table.getChildCount() > 0) {
             View divider = new View(context); divider.setBackgroundColor(ThemeColors.border(context,BORDER));
             LinearLayout.LayoutParams params = lp(-1,1); params.leftMargin = dp(32); table.addView(divider,params);
         }
-        LinearLayout row = row(); row.setMinimumHeight(dp(38)); row.addView(icon(icon,21,INK)); gap(row,12);
+        LinearLayout row = row(); row.setMinimumHeight(dp(38)); row.addView(icon); gap(row,12);
         weight(row,text(label,15,MUTED,false)); TextView right = text(value,15,INK,false); right.setGravity(Gravity.END);
         row.addView(right); add(table,row);
     }
     /** Icon followed by a single line of text, used inside cards. */
     public LinearLayout fact(int icon, String value, int iconSize, int size, int color, boolean bold) {
-        LinearLayout row = row(); row.addView(icon(icon,iconSize,color==ORANGE?ORANGE:INK)); gap(row,8);
+        return fact(icon(icon,iconSize,color==ORANGE?ORANGE:INK), value, size, color, bold);
+    }
+    public LinearLayout fact(ImageView icon, String value, int size, int color, boolean bold) {
+        LinearLayout row = row(); row.addView(icon); gap(row,8);
         weight(row,text(value,size,color,bold)); row.setMinimumHeight(dp(27)); return row;
     }
 

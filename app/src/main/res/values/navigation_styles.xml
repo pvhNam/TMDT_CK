@@ -10,4 +10,14 @@
     <style name="FigmaNavigationActive" parent="FigmaNavigationInactive">
         <item name="android:textStyle">bold</item>
     </style>
+    <style name="GlassNavigationIndicator">
+        <item name="android:width">48dp</item>
+        <item name="android:height">32dp</item>
+        <item name="android:color">@color/navigation_glass_selection</item>
+        <item name="shapeAppearance">@style/GlassNavigationPill</item>
+    </style>
+    <style name="GlassNavigationPill">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
 </resources>

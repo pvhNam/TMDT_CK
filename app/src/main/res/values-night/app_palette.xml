@@ -10,6 +10,10 @@
     <color name="app_warning">#FFD180</color>
     <color name="app_error">#FF8795</color>
     <color name="app_disabled">#8798B3</color>
-    <color name="app_navigation_overlay">#EB182337</color>
+    <color name="app_navigation_overlay">#77172438</color>
+    <color name="navigation_glass_highlight">#20C9E2FF</color>
+    <color name="navigation_glass_shade">#290A1021</color>
+    <color name="navigation_glass_rim">#548EABCC</color>
+    <color name="navigation_glass_selection">#3D86B9FF</color>
     <bool name="app_light_system_bars">false</bool>
 </resources>

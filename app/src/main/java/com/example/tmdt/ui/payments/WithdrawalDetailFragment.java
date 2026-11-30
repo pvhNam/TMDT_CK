@@ -3,6 +3,7 @@ package com.example.tmdt.ui.payments;
 import android.view.View;
 import android.widget.LinearLayout;
 import com.example.tmdt.PaymentState;
+import com.example.tmdt.R;
 import com.example.tmdt.TutorWallet;
 import com.example.tmdt.ui.common.StableViews;
 import com.example.tmdt.ui.common.Ui;
@@ -20,9 +21,13 @@ public final class WithdrawalDetailFragment extends PaymentScreen {
         if(row==null){rows.add("loading",true,()->ui.text("Đang tải giao dịch rút tiền…",14,Ui.MUTED,false),0);rows.commit();return;}
         boolean pending="PENDING".equals(row.text("status")),processing="PROCESSING".equals(row.text("status")),paid="PAID".equals(row.text("status"));
         rows.add("summary",row,()->{
-            LinearLayout card=ui.card();ui.cardSurface(card,Ui.PALE,Ui.BORDER);ui.add(card,ui.text(row.text("tutor_name"),17,Ui.INK,true));ui.space(card,12);
+            LinearLayout card=ui.card();ui.cardSurface(card,Ui.PALE,Ui.BORDER);
+            ui.add(card,ui.fact(R.drawable.ic_wallet,"Số tiền rút",22,14,Ui.INK,true));ui.space(card,8);
             ui.add(card,ui.text(PaymentState.money(row.number("amount")),27,Ui.INK,true));ui.space(card,10);
-            ui.add(card,ui.text(TutorWallet.withdrawalStatus(row.text("status")),13,paid?Ui.GREEN:Ui.MUTED,true));ui.space(card,14);
+            String label=paid&&row.flag("is_sandbox")?"Rút ví · TEST":TutorWallet.withdrawalStatus(row.text("status"));
+            card.addView(ui.pill(label,12,paid?Ui.GREEN:pending||processing?Ui.ORANGE:Ui.MUTED,
+                    paid?Ui.GREEN_BG:pending||processing?Ui.ORANGE_BG:Ui.WHITE));
+            ui.space(card,12);
             fact(card,"Ngày tạo",date(row.time("created_at")));return card;
         },ui.dp(14));
         Map<String,Object> bank=row.map("bank");rows.add("bank",bank,()->{

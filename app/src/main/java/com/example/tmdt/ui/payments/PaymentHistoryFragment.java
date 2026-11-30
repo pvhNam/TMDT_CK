@@ -14,7 +14,9 @@ public final class PaymentHistoryFragment extends PaymentScreen {
 
     @Override
     protected View build() {
-        LinearLayout root = root(state().admin ? "Quản lý thanh toán" : "Thanh toán của tôi");
+        String title = state().admin ? "Quản lý thanh toán"
+                : "tutor_payment_history".equals(host().currentScreen()) ? "Lịch sử thanh toán" : "Thanh toán của tôi";
+        LinearLayout root = root(title);
         body = ui.page(root);
         render();
         return root;
@@ -58,7 +60,8 @@ public final class PaymentHistoryFragment extends PaymentScreen {
         }
 
         if (!state().admin || state().adminPaymentTab == 0) {
-            if (state().tutor && !SectionHubFragment.embedded(this)) {
+            boolean tutorHistory = "tutor_payment_history".equals(host().currentScreen());
+            if (state().tutor && !tutorHistory && !SectionHubFragment.embedded(this)) {
                 rows.add("income", state().busy, () -> {
                     LinearLayout box = ui.column();
                     action(box, "Doanh thu và chi trả", Ui.OUTLINE,
@@ -74,6 +77,9 @@ public final class PaymentHistoryFragment extends PaymentScreen {
                 return heading;
             }, ui.dp(14));
 
+            if (state().payments.isEmpty()) {
+                rows.add("empty-payments", true, () -> ui.text("Chưa có giao dịch.", 14, Ui.MUTED, false), 0);
+            }
             for (PaymentState.Row payment : newest(state().payments.values())) {
                 rows.add("payment/" + payment.id, payment, () -> {
                     LinearLayout card = ui.card();
@@ -86,7 +92,8 @@ public final class PaymentHistoryFragment extends PaymentScreen {
                     ui.add(card, ui.text(title.isEmpty() ? "Thanh toán học phí" : title, 16, Ui.INK, true));
                     ui.space(card, 6);
 
-                    String tutor = payment.text("tutor_name");
+                    String tutor = tutorHistory && state().owner.equals(payment.text("tutor_id"))
+                            ? "Học phí lớp dạy" : tutorHistory ? "Học phí đã đăng ký" : payment.text("tutor_name");
                     String subtitle = (tutor.isEmpty() ? "" : tutor + " · ")
                             + payment.number("session_count") + " buổi";
                     ui.add(card, ui.text(subtitle, 13, Ui.MUTED, false));
@@ -108,7 +115,7 @@ public final class PaymentHistoryFragment extends PaymentScreen {
                     bottom.addView(ui.icon(R.drawable.ic_right, 18, Ui.MUTED));
                     ui.add(card, bottom);
                     card.setContentDescription("Xem giao dịch " + (title.isEmpty() ? payment.id : title));
-                    ui.clickable(card, () -> state().openExisting(payment.id, "payments"));
+                    ui.clickable(card, () -> state().openExisting(payment.id, tutorHistory ? "tutor_payment_history" : "payments"));
                     return card;
                 }, ui.dp(12));
             }

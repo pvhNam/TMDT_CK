@@ -1,6 +1,8 @@
 package com.example.tmdt;
 
 import android.app.Activity;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
@@ -24,6 +26,8 @@ import java.util.concurrent.TimeUnit;
 
 /** Owns in-flight requests across rotation; credentials only live in memory. */
 public final class AccountState extends ViewModel {
+    private static final long[] PROFILE_RETRY_DELAYS_MS = {800L, 1600L, 3200L};
+    private final Handler profileRetryHandler = new Handler(Looper.getMainLooper());
     final FirebaseAuth auth = FirebaseAuth.getInstance();
     final FirebaseFirestore db = FirebaseFirestore.getInstance();
     final MutableLiveData<Integer> changes = new MutableLiveData<>(0);
@@ -39,6 +43,7 @@ public final class AccountState extends ViewModel {
     private android.os.CancellationSignal googlePicker;
     private TutorRegistration tutorRegistration;
     private boolean emailVerificationRequired;
+    private boolean loadingProfile;
     private com.google.firebase.firestore.ListenerRegistration statusListener;
     private String watchedUid="";
     public boolean requiresEmailVerification(){return user()!=null&&emailVerificationRequired;}
@@ -52,6 +57,7 @@ public final class AccountState extends ViewModel {
     public androidx.lifecycle.LiveData<Integer> changes() { return changes; }
     public UserProfile profile() { return profile; }
     public boolean isBusy() { return busy; }
+    public boolean isLoadingProfile() { return loadingProfile; }
     public boolean isSendingCode() { return sendingCode; }
     public boolean acceptedTerms() { return terms; }
     public void acceptTerms(boolean accepted) { terms=accepted; }
@@ -151,10 +157,22 @@ public final class AccountState extends ViewModel {
         notice="Bạn có thể đăng nhập lại để tiếp tục xác thực email.";notifyUi();
     }
     public void loadProfile(boolean navigate) {
-        if(user()==null)return;
-        begin(); final int token=generation; final String uid=uid();
+        if(user()==null||loadingProfile)return;
+        final int token=generation;
+        final String uid=uid();
+        loadingProfile=true;
+        begin();
+        readProfile(navigate,token,uid,0);
+    }
+    private void readProfile(boolean navigate,int token,String uid,int attempt) {
+        if(!loadingProfile||!current(token,uid))return;
         db.collection("users").document(uid).get(Source.SERVER).addOnCompleteListener(task->{
-            if(!current(token,uid))return;
+            if(!loadingProfile||!current(token,uid))return;
+            if(!task.isSuccessful()&&attempt<PROFILE_RETRY_DELAYS_MS.length&&retryProfileRead(task.getException())){
+                profileRetryHandler.postDelayed(()->readProfile(navigate,token,uid,attempt+1),PROFILE_RETRY_DELAYS_MS[attempt]);
+                return;
+            }
+            loadingProfile=false;
             busy=false;
             if(task.isSuccessful()) {
                 if(task.getResult().exists()) profile=UserProfile.from(task.getResult());
@@ -185,6 +203,16 @@ public final class AccountState extends ViewModel {
             }
             notifyUi();
         });
+    }
+    private static boolean retryProfileRead(Exception error){
+        if(error instanceof FirebaseNetworkException)return true;
+        if(!(error instanceof FirebaseFirestoreException))return false;
+        FirebaseFirestoreException.Code code=((FirebaseFirestoreException)error).getCode();
+        return code==FirebaseFirestoreException.Code.UNAVAILABLE||code==FirebaseFirestoreException.Code.DEADLINE_EXCEEDED;
+    }
+    private void cancelProfileLoad(){
+        loadingProfile=false;
+        profileRetryHandler.removeCallbacksAndMessages(null);
     }
     private void watchStatus(String owner){
         if(owner.equals(watchedUid))return;
@@ -405,6 +433,7 @@ public final class AccountState extends ViewModel {
         });
     }
     public void signOut() {
+        cancelProfileLoad();
         if(statusListener!=null)statusListener.remove();statusListener=null;watchedUid="";
         onboarding().existingAccount();
         cancelGooglePicker();
@@ -415,6 +444,7 @@ public final class AccountState extends ViewModel {
         destination="login";notifyUi();
     }
     @Override protected void onCleared() {
+        cancelProfileLoad();
         if(statusListener!=null)statusListener.remove();
         if(googlePicker!=null){googlePicker.cancel();googlePicker=null;}
         super.onCleared();
@@ -446,6 +476,7 @@ public final class AccountState extends ViewModel {
             FirebaseFirestoreException.Code code=((FirebaseFirestoreException)e).getCode();
             if(code==FirebaseFirestoreException.Code.PERMISSION_DENIED)return "Chưa có quyền truy cập hồ sơ. Hãy kiểm tra cấu hình Firestore.";
             if(code==FirebaseFirestoreException.Code.UNAVAILABLE)return "Không kết nối được máy chủ hồ sơ. Vui lòng thử lại.";
+            if(code==FirebaseFirestoreException.Code.DEADLINE_EXCEEDED)return "Máy chủ phản hồi quá chậm. Vui lòng thử lại.";
         }
         return "Không hoàn tất được yêu cầu. Vui lòng thử lại.";
     }
