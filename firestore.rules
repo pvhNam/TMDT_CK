@@ -133,7 +133,10 @@ service cloud.firestore {
       function validComment(data, reply) {
         let keys = ['tutor_id','author_id','author_name','content','created_at'];
         let allowed = reply ? keys.concat(['comment_id']) : keys;
-        return data.keys().hasAll(allowed) && data.keys().hasOnly(allowed)
+        return data.keys().hasAll(allowed) && (data.keys().hasOnly(allowed)
+              || (reply && data.keys().hasOnly(allowed.concat(['reply_to_id','reply_to_name']))
+                  && data.reply_to_id is string && data.reply_to_id.matches('[^/]+')
+                  && data.reply_to_name == get(/databases/$(database)/documents/tutor_profiles/$(tutorId)/comments/$(commentId)/replies/$(data.reply_to_id)).data.author_name))
           && data.tutor_id == tutorId && data.author_id == request.auth.uid
           && data.author_name is string && data.author_name.trim().size() > 0 && data.author_name.size() <= 100
           && data.author_name == account().ho_ten
@@ -568,6 +571,153 @@ service cloud.firestore {
             && request.resource.data.thanh_vien.hasAll(resource.data.thanh_vien)));
       allow update: if activeUser() && answeredMove();
     }
+    // Group online assignments: Firestore controls publication and grades; Drive owns the file and sharing ACL.
+    match /group_classes/{classId}/assignments/{assignmentId} {
+      function assignmentClass() {
+        return get(/databases/$(database)/documents/group_classes/$(classId)).data;
+      }
+      function assignmentClassAfter() {
+        return getAfter(/databases/$(database)/documents/group_classes/$(classId)).data;
+      }
+      function activeAssignmentAccount() {
+        return signedIn() && account().trang_thai == 'ACTIVE';
+      }
+      function assignmentMember() {
+        let c = assignmentClass();
+        return activeAssignmentAccount() && c.hinh_thuc == 'Trực tuyến'
+          && c.trang_thai in ['OPEN','RUNNING','ENDED','CANCELLED']
+          && (c.tutor_id == request.auth.uid || request.auth.uid in c.thanh_vien);
+      }
+      function assignmentTeacher() {
+        return assignmentMember() && assignmentClass().tutor_id == request.auth.uid;
+      }
+      function writableAssignmentClass() {
+        let c = assignmentClassAfter();
+        return c.hinh_thuc == 'Trực tuyến' && c.trang_thai in ['OPEN','RUNNING'];
+      }
+      function assignmentText(value, maximum) {
+        return value is string && value.size() <= maximum;
+      }
+      function assignmentMime(value) {
+        return value is string && (value.matches('image/(jpeg|png|webp|gif|heic|heif)')
+          || value in ['application/pdf','application/msword',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document','text/plain']);
+      }
+      function validAssignmentAttachment(value, slot, uid) {
+        return value == null || (value is map
+          && value.keys().hasAll(['path','name','mime','size'])
+          && assignmentText(value.name,150) && value.name.trim().size() > 0
+          && assignmentMime(value.mime) && value.size is int && value.size > 0 && value.size <= 10485760
+          && value.path is string && value.path.split('/').size() == 6
+          && value.path.split('/')[0] == 'group_assignments'
+          && value.path.split('/')[1] == classId && value.path.split('/')[2] == assignmentId
+          && value.path.split('/')[3] == slot && value.path.split('/')[4] == uid
+          && value.path.split('/')[5].matches('[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
+          && ((value.keys().hasAll(['drive_file_id'])
+              && value.keys().hasOnly(['path','name','mime','size','drive_file_id'])
+              && value.drive_file_id is string && value.drive_file_id.matches('[A-Za-z0-9_-]{10,200}'))
+            // Old Storage references may survive a status/review update, but cannot be newly published.
+            || (resource != null && value.keys().hasOnly(['path','name','mime','size'])
+              && value == resource.data.attachment)));
+      }
+      function validAssignment() {
+        let d = request.resource.data;
+        let keys = ['class_id','tutor_id','title','description','due_at','status','attachment','created_at','updated_at'];
+        return d.keys().hasAll(keys) && d.keys().hasOnly(keys)
+          && d.class_id == classId && d.tutor_id == assignmentClassAfter().tutor_id
+          && assignmentId.matches('[A-Za-z0-9_-]{1,150}')
+          && assignmentText(d.title,120) && d.title.trim().size() > 0
+          && assignmentText(d.description,6000) && d.description.trim().size() > 0
+          && d.due_at is timestamp && d.status in ['OPEN','CLOSED']
+          && validAssignmentAttachment(d.attachment,'task',d.tutor_id)
+          && d.created_at is timestamp && d.updated_at == request.time;
+      }
+      allow get, list: if assignmentMember();
+      allow create: if assignmentTeacher() && writableAssignmentClass() && validAssignment()
+        && request.resource.data.status == 'OPEN' && request.resource.data.due_at > request.time
+        && request.resource.data.created_at == request.time;
+      allow update: if assignmentTeacher() && writableAssignmentClass() && validAssignment()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updated_at'])
+        && (request.resource.data.status == 'CLOSED' || request.resource.data.due_at > request.time);
+      allow delete: if false;
+
+      match /submissions/{studentId} {
+        function assignmentExists() {
+          return exists(/databases/$(database)/documents/group_classes/$(classId)/assignments/$(assignmentId));
+        }
+        function parentAssignmentAfter() {
+          return getAfter(/databases/$(database)/documents/group_classes/$(classId)/assignments/$(assignmentId)).data;
+        }
+        function ownAssignmentStudent() {
+          return assignmentMember() && request.auth.uid == studentId
+            && assignmentClass().tutor_id != request.auth.uid;
+        }
+        function submissionOpen() {
+          let a = parentAssignmentAfter();
+          return writableAssignmentClass() && assignmentExists()
+            && a.class_id == classId && a.status == 'OPEN' && request.time < a.due_at;
+        }
+        function validSubmission() {
+          let d = request.resource.data;
+          let keys = ['student_id','student_name','content','link','attachment','status','score','feedback',
+            'submitted_at','updated_at','reviewed_at'];
+          return d.keys().hasAll(keys) && d.keys().hasOnly(keys)
+            && d.student_id == studentId && assignmentText(d.student_name,100) && d.student_name.trim().size() > 0
+            && assignmentText(d.content,6000) && assignmentText(d.link,1000)
+            && (d.link == '' || d.link.matches('https://[^\\s]+'))
+            && validAssignmentAttachment(d.attachment,'submissions',studentId)
+            && (d.content.trim().size() > 0 || d.link != '' || d.attachment != null)
+            && d.status in ['SUBMITTED','REVIEWED'] && assignmentText(d.feedback,2000)
+            && (d.score == null || (d.score is number && d.score >= 0 && d.score <= 10))
+            && d.submitted_at is timestamp && d.updated_at == request.time
+            && ((d.status == 'SUBMITTED' && d.score == null && d.feedback == '' && d.reviewed_at == null)
+              || (d.status == 'REVIEWED' && d.reviewed_at is timestamp
+                && (d.score != null || d.feedback.trim().size() > 0)));
+        }
+        allow get: if assignmentExists() && assignmentMember()
+          && (assignmentTeacher() || request.auth.uid == studentId);
+        allow list: if assignmentExists() && assignmentTeacher();
+        allow create: if ownAssignmentStudent() && submissionOpen() && validSubmission()
+          && request.resource.data.student_name == account().ho_ten
+          && request.resource.data.status == 'SUBMITTED' && request.resource.data.submitted_at == request.time;
+        allow update: if assignmentExists() && validSubmission() && (
+          (ownAssignmentStudent() && submissionOpen() && resource.data.status == 'SUBMITTED'
+            && request.resource.data.status == 'SUBMITTED'
+            && request.resource.data.student_name == account().ho_ten
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['student_name','content','link','attachment','updated_at']))
+          || (assignmentTeacher() && assignmentClassAfter().hinh_thuc == 'Trực tuyến'
+            && assignmentClassAfter().trang_thai in ['OPEN','RUNNING','ENDED']
+            && request.resource.data.status == 'REVIEWED' && request.resource.data.reviewed_at == request.time
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','score','feedback','reviewed_at','updated_at'])));
+        allow delete: if false;
+      }
+    }
+    // Class-scoped verified email contacts support private Google Drive reader grants.
+    // This does not expose profiles in /users or prove a Drive file's external ACL.
+    match /group_classes/{classId}/drive_contacts/{userId} {
+      function driveClass() {
+        return get(/databases/$(database)/documents/group_classes/$(classId)).data;
+      }
+      function driveMember() {
+        let c = driveClass();
+        return signedIn() && account().trang_thai == 'ACTIVE' && c.hinh_thuc == 'Trực tuyến'
+          && c.trang_thai in ['OPEN','RUNNING','ENDED','CANCELLED']
+          && (request.auth.uid == c.tutor_id || request.auth.uid in c.thanh_vien);
+      }
+      function validDriveContact() {
+        let d = request.resource.data;
+        return d.keys().hasAll(['user_id','email','updated_at'])
+          && d.keys().hasOnly(['user_id','email','updated_at'])
+          && d.user_id == userId && d.email is string && d.email.size() >= 3 && d.email.size() <= 254
+          && d.email == request.auth.token.email && request.auth.token.email_verified == true
+          && d.updated_at == request.time;
+      }
+      allow get: if driveMember() && (request.auth.uid == driveClass().tutor_id
+        || userId == request.auth.uid || userId == driveClass().tutor_id);
+      allow list: if driveMember() && request.auth.uid == driveClass().tutor_id;
+      allow create, update: if driveMember() && request.auth.uid == userId && validDriveContact();
+      allow delete: if false;
+    }
     // Public class Q&A: questions and replies are separate from ratings/reviews.
     match /group_classes/{classId}/questions/{questionId} {
       function visibleClass() {
@@ -581,7 +731,10 @@ service cloud.firestore {
       function validDiscussion(data, reply) {
         let keys = ['class_id','author_id','author_name','content','created_at'];
         let allowed = reply ? keys.concat(['question_id']) : keys;
-        return data.keys().hasAll(allowed) && data.keys().hasOnly(allowed)
+         return data.keys().hasAll(allowed) && (data.keys().hasOnly(allowed)
+              || (reply && data.keys().hasOnly(allowed.concat(['reply_to_id','reply_to_name']))
+                  && data.reply_to_id is string && data.reply_to_id.matches('[^/]+')
+                  && data.reply_to_name == get(/databases/$(database)/documents/group_classes/$(classId)/questions/$(questionId)/replies/$(data.reply_to_id)).data.author_name))
           && data.class_id == classId && data.author_id == request.auth.uid
           && data.author_name is string && data.author_name.trim().size() > 0 && data.author_name.size() <= 100
           && data.author_name == account().ho_ten
@@ -1005,6 +1158,10 @@ service cloud.firestore {
         && d.amount == c.hoc_phi * (c.tinh_theo_buoi ? c.so_buoi : 1);
     }
     function sandboxShare(p,n) { return int(p.amount / p.session_count) + (n <= p.amount % p.session_count ? 1 : 0); }
+    function sandboxTutorEarning(p,n) {
+      let gross = sandboxShare(p,n);
+      return int(gross / 100) * 85 + int((gross % 100) * 85 / 100);
+    }
     match /sandbox_payments/{paymentId} {
       allow get: if sandboxActive() && (resource == null || financialMember(resource.data));
       allow list: if financialMember(resource.data);
@@ -1052,7 +1209,7 @@ service cloud.firestore {
         && request.resource.data.tutor_id == sandboxPayment(request.resource.data.payment_id).tutor_id
         && sandboxPayment(request.resource.data.payment_id).status == 'PAID'
         && earningId == request.resource.data.payment_id + '_' + string(request.resource.data.session_number)
-        && request.resource.data.amount == sandboxShare(sandboxPayment(request.resource.data.payment_id),request.resource.data.session_number)
+        && request.resource.data.amount == sandboxTutorEarning(sandboxPayment(request.resource.data.payment_id),request.resource.data.session_number)
         && getAfter(/databases/$(database)/documents/sandbox_payments/$(request.resource.data.payment_id)/sessions/$(string(request.resource.data.session_number))).data.status == 'COMPLETED'
         && request.resource.data.period.matches('20[0-9]{2}-(0[1-9]|1[0-2])')
         && request.resource.data.payout_id == null && request.resource.data.created_at == request.time;
