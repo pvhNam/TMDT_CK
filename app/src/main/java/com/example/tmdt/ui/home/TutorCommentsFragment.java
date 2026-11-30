@@ -120,7 +120,10 @@ public final class TutorCommentsFragment extends Fragment {
                 .append('|').append(state.tutorId()).append('|').append(state.repliesLoading()).append('|').append(state.repliesError())
                 .append('|').append(state.hasMoreReplies());
         if (available) {
-            for (GroupClassQuestion comment : state.questions()) appendKey(key, comment);
+            for (GroupClassQuestion comment : state.questions()) {
+                appendKey(key, comment);
+                key.append('|').append(state.replyCount(comment.id));
+            }
             for (GroupClassQuestion reply : state.replies()) appendKey(key, reply);
         }
         String nextKey = key.toString();
@@ -135,6 +138,9 @@ public final class TutorCommentsFragment extends Fragment {
             row.tutorCommentTutorBadge.setVisibility(comment.authorId.equals(state.tutorId()) ? View.VISIBLE : View.GONE);
             row.tutorCommentDate.setText(date(comment.createdAtMillis));
             row.tutorCommentContent.setText(comment.content);
+            Long count = state.replyCount(comment.id);
+            row.replyCount.setVisibility(count == null ? View.GONE : View.VISIBLE);
+            if (count != null) row.replyCount.setText(getString(R.string.thread_reply_count, count));
             boolean expanded = comment.id.equals(state.replyToId());
             boolean writable = state.signedIn() && !state.readOnly();
             row.replyToTutorComment.setText(writable ? R.string.tutor_comments_reply

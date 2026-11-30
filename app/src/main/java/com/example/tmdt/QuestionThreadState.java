@@ -5,6 +5,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.SavedStateHandle;
 import androidx.lifecycle.ViewModel;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.AggregateSource;
 import com.google.firebase.firestore.CollectionReference;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
@@ -44,6 +45,8 @@ public abstract class QuestionThreadState extends ViewModel {
     private final MutableLiveData<Integer> changes = new MutableLiveData<>(0);
     private final FirebaseAuth.AuthStateListener authListener = ignored -> bindOwner();
     private final List<GroupClassQuestion> questions = new ArrayList<>(), replies = new ArrayList<>();
+    private final Map<String, Long> replyCounts = new HashMap<>();
+    private final Map<String, Object> countRequests = new HashMap<>();
     private ListenerRegistration parentListener, accountListener, questionsListener, repliesListener;
     private String owner, parentId = "", title = "", tutorId = "", status = "", replyToId = "";
     // null hides the editor, an empty string targets the root, otherwise it targets a reply.
@@ -242,7 +245,10 @@ public abstract class QuestionThreadState extends ViewModel {
                         questionsError = ""; questionsCached = snapshot.getMetadata().isFromCache(); questions.clear();
                         for (DocumentSnapshot doc : snapshot) {
                             GroupClassQuestion question = GroupClassQuestion.from(doc);
-                            if (question != null) questions.add(question);
+                            if (question == null) continue;
+                            questions.add(question);
+                            if (!questionsCached && !replyCounts.containsKey(question.id) && !countRequests.containsKey(question.id))
+                                loadReplyCount(question.id);
                         }
                         moreQuestions = snapshot.size() >= questionLimit;
                         if (!replyToId.isEmpty()) {
@@ -251,6 +257,22 @@ public abstract class QuestionThreadState extends ViewModel {
                         }
                     }
                     changed();
+                });
+    }
+
+    public Long replyCount(String questionId) { return replyCounts.get(questionId); }
+
+    private void loadReplyCount(String questionId) {
+        Object request = new Object();
+        countRequests.put(questionId, request);
+        parentRef().collection(scope.messageCollection).document(questionId).collection("replies")
+                .count().get(AggregateSource.SERVER).addOnCompleteListener(task -> {
+                    if (countRequests.get(questionId) != request) return;
+                    countRequests.remove(questionId);
+                    if (task.isSuccessful()) {
+                        replyCounts.put(questionId, task.getResult().getCount());
+                        changed();
+                    }
                 });
     }
 
@@ -311,6 +333,14 @@ public abstract class QuestionThreadState extends ViewModel {
                         }
                         replies.sort(Comparator.comparingLong((GroupClassQuestion reply) -> reply.createdAtMillis).thenComparing(reply -> reply.id));
                         moreReplies = snapshot.size() >= replyLimit;
+                        if (!repliesCached && !snapshot.getMetadata().hasPendingWrites()) {
+                            if (!moreReplies) {
+                                countRequests.remove(selected);
+                                replyCounts.put(selected, (long) snapshot.size());
+                            } else if (!snapshot.getDocumentChanges().isEmpty() || !replyCounts.containsKey(selected)) {
+                                loadReplyCount(selected);
+                            }
+                        }
                         if (!busy && !repliesCached && editorTarget != null && !editorTarget.isEmpty() && findReply(editorTarget) == null)
                             setEditorTarget(null);
                     }
@@ -389,6 +419,7 @@ public abstract class QuestionThreadState extends ViewModel {
     private void stopReplies() { repliesGeneration++; if (repliesListener != null) repliesListener.remove(); repliesListener = null; replyLoading = false; replyError = ""; moreReplies = false; }
     private void stopAll() {
         generation++;
+        replyCounts.clear(); countRequests.clear();
         if (parentListener != null) parentListener.remove(); if (accountListener != null) accountListener.remove();
         parentListener = null; accountListener = null; stopQuestions(); stopReplies();
     }
