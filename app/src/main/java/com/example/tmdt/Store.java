@@ -4,9 +4,12 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 
 /**
  * Lessons and group classes the signed-in user can see, with every rule of "Lớp học và lịch học".
@@ -16,6 +19,8 @@ public final class Store {
     public interface Remote {
         String newId(String collection);
         void save(Lesson lesson);
+        /** Saves every lesson or none of them. */
+        void save(List<Lesson> lessons);
         void save(GroupClass item, List<GroupClass.Registration> registrations);
         void save(GroupClass.Registration registration);
         /** Writes only the member's own answer to the class's proposal. */
@@ -61,31 +66,131 @@ public final class Store {
 
     /** A new booking or trial request (UC22, screen 03). */
     public String request(Lesson lesson) {
+        String error = requestError(lesson);
+        if (error == null) error = conflict(lesson.tutorId,lesson.studentId,lesson.date,lesson.hour,lesson.minute,lesson.minutes,"");
+        if (error != null) return error;
+        lessons.add(lesson); remote.save(lesson); return null;
+    }
+    private String requestError(Lesson lesson) {
         if (!lesson.start().isAfter(LocalDateTime.now())) return "Thời gian học cần ở trong tương lai.";
         if (lesson.tutorId.equals(lesson.studentId)) return "Bạn không thể đặt lịch với chính mình.";
         if (lesson.hour*60+lesson.minute+lesson.minutes > Lesson.DAY) return "Buổi học cần kết thúc trong ngày.";
         if (lesson.price > Lesson.MAX_PRICE) return "Học phí một buổi vượt quá "+Tutor.money(Lesson.MAX_PRICE)+". Hãy chọn thời lượng ngắn hơn.";
-        if (lesson.trial) { String used = trialError(lesson.tutorId,lesson.studentId); if (used != null) return used; }
-        String clash = conflict(lesson.tutorId,lesson.studentId,lesson.date,lesson.hour,lesson.minute,lesson.minutes,"");
-        if (clash != null) return clash;
-        lessons.add(lesson); remote.save(lesson); return null;
+        return lesson.trial ? trialError(lesson.tutorId,lesson.studentId) : null;
     }
 
+    /** The tutor answers a whole package at once; it is accepted only when every session still fits. */
     public String acceptRequest(Lesson lesson) {
-        if (!lesson.pending()) return "Yêu cầu này đã được xử lý.";
-        if (lesson.started()) return "Thời gian học đã qua, không thể chấp nhận.";
+        List<Lesson> sessions = course(lesson), busy = new ArrayList<>();
+        if (lesson.inCourse() && !complete(sessions)) return "Chưa tải đủ các buổi của gói học. Vui lòng thử lại.";
+        String clash = null;
+        for (Lesson one : sessions) {
+            if (!one.pending()) return "Yêu cầu này đã được xử lý.";
+            if (one.started()) return lesson.inCourse() ? "Buổi đầu của gói đã đến giờ học nên không thể nhận gói." : "Thời gian học đã qua, không thể chấp nhận.";
+            String found = teachingClash(one);
+            if (found != null) { clash = found; busy.add(one); }
+        }
+        if (clash != null) return lesson.inCourse() ? "Lịch dạy của bạn trùng với "+sessionNames(busy)+". Hãy từ chối gói và nhắn học viên đặt lại giờ khác." : clash;
+        for (Lesson one : sessions) one.status = Lesson.CONFIRMED;
+        save(sessions); return null;
+    }
+    private String teachingClash(Lesson lesson) {
         for (Lesson other : lessons)
             if (other != lesson && other.tutorId.equals(lesson.tutorId) && other.confirmed() && other.overlaps(lesson.date,lesson.hour,lesson.minute,lesson.minutes))
                 return "Khung giờ này trùng với một buổi dạy đã xác nhận.";
         for (GroupClass item : classes)
             if (item.tutorId.equals(lesson.tutorId) && item.active() && item.meetsAt(lesson.date,lesson.hour*60+lesson.minute,lesson.minutes))
                 return "Khung giờ này trùng với lớp nhóm \""+item.title+"\".";
-        lesson.status = Lesson.CONFIRMED; remote.save(lesson); return null;
+        return null;
     }
     public String rejectRequest(Lesson lesson) {
-        if (!lesson.pending()) return "Yêu cầu này đã được xử lý.";
-        lesson.status = Lesson.REJECTED; remote.save(lesson); return null;
+        List<Lesson> sessions = course(lesson);
+        for (Lesson one : sessions) if (!one.pending()) return "Yêu cầu này đã được xử lý.";
+        for (Lesson one : sessions) one.status = Lesson.REJECTED;
+        save(sessions); return null;
     }
+
+    // Weekly packages -------------------------------------------------------------------------
+
+    /** Every session of the lesson's package by number, or just the lesson when it was booked alone. */
+    public List<Lesson> course(Lesson lesson) {
+        List<Lesson> list = new ArrayList<>();
+        if (lesson.inCourse()) for (Lesson other : lessons) if (other.course().equals(lesson.course())) list.add(other);
+        if (list.isEmpty()) return Collections.singletonList(lesson);
+        list.sort(Comparator.comparingInt(Lesson::number)); return list;
+    }
+    /** A moved session keeps its number, so the package is sorted again to find what comes next. */
+    public static List<Lesson> byTime(List<Lesson> sessions) {
+        List<Lesson> list = new ArrayList<>(sessions); list.sort(Comparator.comparing(Lesson::start)); return list;
+    }
+    /** "T2, T4 · 19:00–20:30": the weekdays at the package's usual time. */
+    public static String courseSchedule(List<Lesson> sessions) {
+        TreeMap<Integer,Integer> times = new TreeMap<>(); int usual = -1;
+        for (Lesson one : sessions) times.merge(one.hour*60+one.minute,1,Integer::sum);
+        for (int time : times.keySet()) if (usual < 0 || times.get(time) > times.get(usual)) usual = time;
+        TreeSet<Integer> days = new TreeSet<>();
+        for (Lesson one : sessions) if (one.hour*60+one.minute == usual) days.add(LocalDate.parse(one.date).getDayOfWeek().getValue());
+        return GroupClass.daysLabel(days.stream().mapToInt(Integer::intValue).toArray())+" · "+Lesson.range(usual/60,usual%60,sessions.get(0).minutes);
+    }
+    /** "05/01/2027 – 28/01/2027". */
+    public static String coursePeriod(List<Lesson> sessions) {
+        List<Lesson> list = byTime(sessions); return list.get(0).dateLabel()+" – "+list.get(list.size()-1).dateLabel();
+    }
+    /** The package's dates; with skip, a session that clashes moves to the end so the number of sessions stays the same. */
+    public List<LocalDate> courseDates(String tutorId, String student, LocalDate start, int[] days, int count, int hour, int minute, int minutes, boolean skip) {
+        if (!skip) return GroupClass.dates(start,days,count);
+        List<LocalDate> list = new ArrayList<>();
+        for (LocalDate date : GroupClass.dates(start,days,count+Lesson.MAX_COURSE))
+            if (list.size() < count && conflict(tutorId,student,date.toString(),hour,minute,minutes,"") == null) list.add(date);
+        return list;
+    }
+    /** Sessions of a new package that clash with what the student can see. */
+    public List<Lesson> courseClashes(List<Lesson> sessions) {
+        List<Lesson> busy = new ArrayList<>();
+        for (Lesson one : sessions) if (conflict(one.tutorId,one.studentId,one.date,one.hour,one.minute,one.minutes,"") != null) busy.add(one);
+        return busy;
+    }
+    /** A new weekly package: all of its sessions are saved, or none. */
+    public String request(List<Lesson> sessions) {
+        if (sessions.size() < 2 || sessions.size() > Lesson.MAX_COURSE) return "Gói học cần từ 2 đến "+Lesson.MAX_COURSE+" buổi.";
+        long total = 0;
+        for (Lesson one : sessions) {
+            String error = requestError(one); if (error != null) return error;
+            if (one.price < Contract.MIN_FEE) return "Học phí mỗi buổi trong gói cần từ "+Tutor.money(Contract.MIN_FEE)+".";
+            total += one.price;
+        }
+        if (total > Lesson.MAX_COURSE_PRICE) return "Học phí cả gói vượt quá "+Tutor.money(Lesson.MAX_COURSE_PRICE)+". Hãy giảm số tuần hoặc thời lượng.";
+        List<Lesson> busy = courseClashes(sessions);
+        if (!busy.isEmpty()) return "Trùng lịch ở "+sessionNames(busy)+". Hãy đổi giờ hoặc dời buổi trùng xuống cuối.";
+        lessons.addAll(sessions); remote.save(sessions); return null;
+    }
+    /** Why the package's contract can no longer be agreed or paid, or null. The payment checks the saved lessons again. */
+    public String courseError(Lesson lesson) {
+        if (!lesson.inCourse()) return null;
+        List<Lesson> sessions = course(lesson);
+        for (Lesson one : sessions) if (!one.confirmed()) return one.pending() ? "Gia sư chưa nhận gói học này." : "Gói học này đã dừng.";
+        if (!complete(sessions)) return "Chưa tải đủ các buổi của gói học. Vui lòng thử lại.";
+        for (Lesson one : sessions) if (one.started()) return "Buổi đầu của gói đã đến giờ học nên không thể chốt hợp đồng hay thanh toán. Học viên có thể dừng gói và đặt lại.";
+        return null;
+    }
+    /** Sessions that can still be cancelled. */
+    public List<Lesson> remaining(Lesson lesson) {
+        List<Lesson> list = new ArrayList<>();
+        for (Lesson one : course(lesson)) if (one.active() && !one.started()) list.add(one);
+        return list;
+    }
+    private static boolean complete(List<Lesson> sessions) {
+        for (int i = 0; i < sessions.size(); i++) if (sessions.get(i).number() != i+1) return false;
+        return sessions.size() > 1;
+    }
+    /** "buổi 2 (T4, 07/01/2027), buổi 5 (T2, 19/01/2027)". */
+    public static String sessionNames(List<Lesson> sessions) {
+        StringBuilder names = new StringBuilder();
+        for (Lesson one : sessions) names.append(names.length()==0?"":", ").append("buổi ").append(one.number())
+                .append(" (").append(one.dayLabel(),0,one.dayLabel().indexOf(" · ")).append(")");
+        return names.toString();
+    }
+    private void save(List<Lesson> sessions) { if (sessions.size() == 1) remote.save(sessions.get(0)); else remote.save(sessions); }
 
     public String propose(Lesson lesson, LocalDate date, int hour, int minute, String reason) {
         if (!lesson.confirmed() || lesson.started()) return "Chỉ đề nghị đổi lịch cho buổi học đã xác nhận và chưa diễn ra.";
@@ -117,7 +222,10 @@ public final class Store {
         String value = roomLink(link);
         if (value == null) return "Link phòng học chưa hợp lệ. Ví dụ: meet.google.com/abc-defg-hij";
         if (value.length() > 300) return "Link phòng học quá dài.";
-        lesson.roomLink = value; remote.save(lesson); return null;
+        List<Lesson> sessions = new ArrayList<>();
+        for (Lesson one : course(lesson)) if (one.confirmed() && !one.ended()) sessions.add(one);
+        for (Lesson one : sessions) one.roomLink = value;
+        save(sessions); return null;
     }
 
     /** Accepts links copied without "https://" or inside a shared invitation text; empty means the app's own room. */
@@ -131,11 +239,16 @@ public final class Store {
         return found.matches("(?i)https?://.*") ? found : "https://"+found;
     }
 
+    /** Cancels one lesson, or stops a package: the sessions already held stay and all the others are cancelled together. */
     public String cancel(Lesson lesson, String reason) {
-        if (!lesson.active()) return "Buổi học này không còn ở trạng thái có thể hủy.";
-        if (lesson.started()) return "Buổi học đã bắt đầu hoặc đã diễn ra nên không thể hủy.";
-        lesson.status = Lesson.CANCELLED; lesson.cancelReason = reason; lesson.proposedDate = null; lesson.proposedHour = -1; lesson.proposedMinute = 0; lesson.proposalReason ="";
-        remote.save(lesson); return null;
+        List<Lesson> sessions = remaining(lesson);
+        if (sessions.isEmpty()) return lesson.inCourse() ? "Gói học không còn buổi nào có thể hủy."
+                : !lesson.active() ? "Buổi học này không còn ở trạng thái có thể hủy." : "Buổi học đã bắt đầu hoặc đã diễn ra nên không thể hủy.";
+        for (Lesson one : sessions) {
+            one.status = Lesson.CANCELLED; one.cancelReason = reason;
+            one.proposedDate = null; one.proposedHour = -1; one.proposedMinute = 0; one.proposalReason = "";
+        }
+        save(sessions); return null;
     }
 
     /** Only the lesson's own student confirms, only once and only after the lesson ended (UC25). */
@@ -162,13 +275,13 @@ public final class Store {
      */
     public String classClash(String tutorId, int[] days, int begin, int minutes, LocalDate start, int sessions, String ignoreId) {
         GroupClass editing = groupClass(ignoreId);
+        List<LocalDate> dates = GroupClass.dates(start,days,sessions);
         for (GroupClass other : classes) {
-            if (other.id.equals(ignoreId) || !other.active() || !other.clashes(days,begin,minutes)) continue;
+            if (other.id.equals(ignoreId) || !other.active() || !other.clashes(dates,begin,minutes)) continue;
             if (other.tutorId.equals(tutorId)) return "Lịch học trùng với lớp \""+other.title+"\" ("+other.scheduleLabel()+").";
             if (editing != null) for (String student : other.members)
                 if (editing.attends(student)) return "Lịch mới trùng với lớp \""+other.title+"\" của học viên "+editing.nameOf(student)+".";
         }
-        List<LocalDate> dates = GroupClass.dates(start,days,sessions);
         for (Lesson lesson : lessons) {
             if (!lesson.active() || lesson.ended() || !GroupClass.overlap(begin,minutes,lesson.hour*60+lesson.minute,lesson.minutes)
                     || !dates.contains(LocalDate.parse(lesson.date))) continue;
@@ -198,7 +311,7 @@ public final class Store {
             if (lesson.studentId.equals(student) && lesson.active() && !lesson.ended() && item.meetsAt(lesson.date,lesson.hour*60+lesson.minute,lesson.minutes))
                 return "Lớp có buổi trùng với buổi học \""+lesson.title+"\" của bạn ("+lesson.dateLabel()+" · "+lesson.timeLabel()+").";
         for (GroupClass other : classes)
-            if (other != item && other.active() && other.attends(student) && other.clashes(item.days,item.begin(),item.minutes))
+            if (other != item && other.active() && other.attends(student) && other.clashes(item))
                 return "Lớp trùng lịch với lớp \""+other.title+"\" bạn đã đăng ký ("+other.scheduleLabel()+").";
         return null;
     }

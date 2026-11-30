@@ -85,7 +85,7 @@ public final class OpenedClassesFragment extends ScreenFragment {
         ui.add(info,ui.fact(ui.art(R.drawable.ic_registration_capacity,18,18),item.members.size()+"/"+item.capacity+" học viên",16,Ui.INK,false));
         if (item.pendingCount() > 0) ui.add(info,ui.fact(R.drawable.ic_clock,item.pendingCount()+" đăng ký chờ duyệt",18,16,Ui.ORANGE,false));
         if (item.cancelled()) ui.add(info,ui.fact(R.drawable.ic_info,"Lý do: "+item.cancelReason,18,14,Ui.RED,false));
-        ui.add(info,ui.fact(ui.art(R.drawable.ic_registration_mode,18,18),item.sessions+" buổi · "+item.mode,16,Ui.INK,false));
+        ui.add(info,ui.fact(ui.art(R.drawable.ic_registration_mode,18,18),item.paceLabel()+" · "+item.mode,16,Ui.INK,false));
         ui.add(info,ui.fact(ui.art(R.drawable.ic_registration_fee,18,18),Tutor.money(item.price)+(item.perSession?" / buổi":" / học viên"),16,Ui.INK,false));
         ui.add(info,ui.fact(ui.art(R.drawable.ic_registration_calendar,18,18),item.scheduleLabel(),16,Ui.INK,false));
         ui.weight(top,info); ui.add(card,top); ui.space(card,8);

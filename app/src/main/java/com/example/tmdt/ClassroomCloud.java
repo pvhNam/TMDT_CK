@@ -17,6 +17,7 @@ import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.SetOptions;
 import com.google.firebase.firestore.WriteBatch;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -149,9 +150,11 @@ public final class ClassroomCloud extends ViewModel implements Store.Remote {
     }
 
     @Override public String newId(String collection) { return db.collection(collection).document().getId(); }
-    @Override public void save(Lesson lesson) {
+    @Override public void save(Lesson lesson) { save(Collections.singletonList(lesson)); }
+    @Override public void save(List<Lesson> lessons) {
         WriteBatch batch = db.batch();
-        put(batch,db.collection(LESSONS).document(lesson.id),lesson.toMap(),docs("booked").containsKey(lesson.id)||docs("taught").containsKey(lesson.id));
+        for (Lesson lesson : lessons)
+            put(batch,db.collection(LESSONS).document(lesson.id),lesson.toMap(),docs("booked").containsKey(lesson.id)||docs("taught").containsKey(lesson.id));
         commit(batch);
     }
     @Override public void save(GroupClass item, List<GroupClass.Registration> registrations) {

@@ -650,9 +650,11 @@ public class MainActivity extends AppCompatActivity {
     }
     public void openPayment(String type,String sourceId,String studentId){
         hideKeyboard();
-        if ("LESSON".equals(type) && Lesson.fromTutorRequest(sourceId)) {
+        if ("LESSON".equals(type) && Lesson.paidByContract(sourceId)) {
             Lesson lesson=classroom.store.lesson(sourceId);
-            if (lesson!=null) exchange.openLessonContract(lesson);
+            if (lesson!=null && lesson.inCourse() && classroom.coursePayment(lesson)!=null)
+                payments.open("CONTRACT",exchange.contractFor(lesson).id,screen,lesson.studentId);
+            else if (lesson!=null) exchange.openLessonContract(lesson);
             return;
         }
         payments.open(type,sourceId,screen,studentId);

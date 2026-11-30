@@ -8,7 +8,10 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** One lesson between a tutor and a student: a booking request, a trial or a confirmed session (Firestore "lessons"). */
 public final class Lesson {
@@ -38,6 +41,25 @@ public final class Lesson {
 
     public static String requestLessonId(String requestId) { return "request_" + requestId; }
     public static boolean fromTutorRequest(String lessonId) { return lessonId != null && lessonId.startsWith("request_"); }
+
+    /**
+     * A weekly package is one lesson per session, saved as "course_<id>_01" to "course_<id>_12". The number is also the
+     * payment's session number and stays the same when the session moves; the package's contract belongs to session 01.
+     */
+    public static final int MAX_COURSE = 12, MAX_COURSE_PRICE = 120000000;
+    private static final Pattern COURSE = Pattern.compile("course_([A-Za-z0-9]+)_(\\d{2})");
+    public static String courseLessonId(String courseId, int number) { return String.format(Locale.ROOT,"course_%s_%02d",courseId,number); }
+    /** The package a lesson belongs to, empty for a lesson booked alone. */
+    public static String courseOf(String lessonId) { Matcher match = COURSE.matcher(lessonId == null ? "" : lessonId); return match.matches() ? match.group(1) : ""; }
+    public static int courseNumber(String lessonId) { Matcher match = COURSE.matcher(lessonId == null ? "" : lessonId); return match.matches() ? Integer.parseInt(match.group(2)) : 0; }
+    public static boolean inCourse(String lessonId) { return !courseOf(lessonId).isEmpty(); }
+    public static String contractLessonId(String lessonId) { return inCourse(lessonId) ? courseLessonId(courseOf(lessonId),1) : lessonId; }
+    /** Lessons paid through their contract instead of one by one. */
+    public static boolean paidByContract(String lessonId) { return fromTutorRequest(lessonId) || inCourse(lessonId); }
+    public String course() { return courseOf(id); }
+    public boolean inCourse() { return inCourse(id); }
+    public int number() { return courseNumber(id); }
+
     public boolean pending() { return PENDING.equals(status); }
     public boolean confirmed() { return CONFIRMED.equals(status); }
     public boolean active() { return pending() || confirmed(); }
@@ -68,7 +90,8 @@ public final class Lesson {
         return kept() ? studentName+" giữ lịch cũ cho buổi "+title+" · "+dateLabel()+" "+timeLabel()+"."
                 : studentName+" đã đồng ý đổi buổi "+title+" sang "+dateLabel()+" "+timeLabel()+".";
     }
-    public boolean needsConfirmation() { return confirmed() && ended() && !finished; }
+    /** Sessions of a package are confirmed in the contract's payment instead. */
+    public boolean needsConfirmation() { return confirmed() && ended() && !finished && !inCourse(); }
 
     public boolean overlaps(String otherDate, int otherHour, int otherMinute, int otherMinutes) {
         int begin = hour*60+minute, finish = begin+minutes, otherBegin = otherHour*60+otherMinute;
@@ -77,6 +100,8 @@ public final class Lesson {
 
     public String dateLabel() { return LocalDate.parse(date).format(DATE); }
     public String timeLabel() { return range(hour,minute,minutes); }
+    /** "T2, 05/01/2027 · 19:00–20:30". */
+    public String dayLabel() { return GroupClass.SHORT_DAYS[LocalDate.parse(date).getDayOfWeek().getValue()-1]+", "+dateLabel()+" · "+timeLabel(); }
     public static String range(int hour, int minutes) { return range(hour,0,minutes); }
     public static String range(int hour, int minute, int minutes) {
         LocalTime start = LocalTime.of(hour,minute); return start.format(TIME)+"–"+start.plusMinutes(minutes).format(TIME);
@@ -88,7 +113,7 @@ public final class Lesson {
         if (REJECTED.equals(status)) return "Bị từ chối";
         if (pending()) return "Chờ xác nhận";
         if (finished) return "Đã hoàn thành";
-        return ended() ? "Chờ xác nhận hoàn thành" : "Đã xác nhận";
+        return !ended() ? "Đã xác nhận" : inCourse() ? "Đã diễn ra" : "Chờ xác nhận hoàn thành";
     }
 
     /** Người học khi tài khoản đặt lịch cho người khác (users/{uid}/learners); rỗng = chính chủ tài khoản. */

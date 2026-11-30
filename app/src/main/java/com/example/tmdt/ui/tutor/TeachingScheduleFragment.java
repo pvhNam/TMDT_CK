@@ -267,7 +267,10 @@ public final class TeachingScheduleFragment extends ScreenFragment {
         LinearLayout student = ui.row(); student.setGravity(Gravity.CENTER_VERTICAL);
         student.addView(ui.avatar(lesson.studentId,lesson.studentName,48)); ui.gap(student,12);
         LinearLayout info = ui.column(); ui.add(info,ui.text(lesson.title,17,Ui.INK,true)); ui.space(info,3);
-        ui.add(info,ui.text(lesson.learnerLabel(),14,Ui.MUTED,false)); ui.weight(student,info); ui.gap(student,8);
+        ui.add(info,ui.text(lesson.learnerLabel(),14,Ui.MUTED,false));
+        int count = classroom.store.course(lesson).size();
+        if (lesson.inCourse()) info.addView(ui.link("Gói học · Buổi "+lesson.number()+"/"+count+" ›",14,()->classroom.showSessions(lesson)),ui.lp(-2,-2));
+        ui.weight(student,info); ui.gap(student,8);
         student.addView(ui.pill(lesson.mode+(lesson.trial?" · Thử":""),13,lesson.online()?Ui.BLUE:Ui.GREEN,lesson.online()?Ui.PALE:Ui.GREEN_BG),ui.lp(-2,26));
         ui.add(card,student); ui.space(card,12);
 
@@ -276,8 +279,8 @@ public final class TeachingScheduleFragment extends ScreenFragment {
         }
         LinearLayout actions = ui.row(); card.addView(actions,ui.lp(-1,-2));
         if (lesson.pending()) {
-            ui.weightAction(actions,ui.action("Từ chối",0,Ui.DANGER,()->answer(lesson,false)),42); ui.gap(actions,10);
-            ui.weightAction(actions,ui.action("Chấp nhận",0,Ui.PRIMARY,()->answer(lesson,true)),42);
+            ui.weightAction(actions,ui.action(lesson.inCourse()?"Từ chối gói":"Từ chối",0,Ui.DANGER,()->answer(lesson,false)),42); ui.gap(actions,10);
+            ui.weightAction(actions,ui.action(lesson.inCourse()?"Nhận cả gói":"Chấp nhận",0,Ui.PRIMARY,()->answer(lesson,true)),42);
         } else {
             ui.weightAction(actions,ui.action("Chi tiết",0,Ui.OUTLINE,()->details(classroom,lesson,this::render)),42); ui.gap(actions,10);
             View move = lesson.roomOpen() && lesson.online() ? ui.action("Vào phòng học",R.drawable.ic_video,Ui.PRIMARY,()->classroom.openRoom(lesson))
@@ -325,13 +328,13 @@ public final class TeachingScheduleFragment extends ScreenFragment {
     }
 
     private static void editRoomLink(Classroom classroom, Lesson lesson, Runnable saved) {
-        editLink(classroom,lesson.roomLink,"Buổi học",text->classroom.store.setRoomLink(lesson,text),saved);
+        editLink(classroom,lesson.roomLink,lesson.inCourse()?"Các buổi còn lại của gói":"Buổi học",text->classroom.store.setRoomLink(lesson,text),saved);
     }
 
     private void answer(Lesson lesson, boolean accept) {
         String error = accept ? classroom.store.acceptRequest(lesson) : classroom.store.rejectRequest(lesson);
         if (error != null) { classroom.dialog("Không thể xử lý yêu cầu",error); return; }
-        render(); classroom.notice(accept?"Đã chấp nhận buổi học với "+lesson.studentName+".":"Đã từ chối yêu cầu của "+lesson.studentName+".");
+        render(); classroom.notice(!accept?"Đã từ chối yêu cầu của "+lesson.studentName+".":lesson.inCourse()?"Đã nhận gói "+classroom.store.course(lesson).size()+" buổi của "+lesson.studentName+".":"Đã chấp nhận buổi học với "+lesson.studentName+".");
         if (accept) exchange(classroom).afterAccepted(lesson); // UC23: gợi ý gửi hợp đồng dạy
     }
     private static com.example.tmdt.Exchange exchange(Classroom classroom) { return ((com.example.tmdt.MainActivity) classroom.context()).exchange; }
@@ -348,21 +351,33 @@ public final class TeachingScheduleFragment extends ScreenFragment {
         who.addView(ui.lessonStatus(lesson),ui.lp(-2,-2));
         ui.weight(top,who); ui.add(view,top); ui.space(view,16);
 
+        List<Lesson> sessions = classroom.store.course(lesson); int count = sessions.size();
         LinearLayout table = ui.table();
         ui.tableRow(table,R.drawable.ic_file,"Môn học",lesson.title);
+        if (lesson.inCourse()) ui.tableRow(table,ui.art(R.drawable.ic_registration_sessions,21,21),"Gói học","Buổi "+lesson.number()+"/"+count);
         ui.tableRow(table,ui.art(R.drawable.ic_registration_calendar,21,21),"Ngày học",lesson.dateLabel());
         ui.tableRow(table,ui.art(R.drawable.ic_registration_clock,21,21),"Thời gian",lesson.timeLabel());
         ui.tableRow(table,ui.art(R.drawable.ic_registration_mode,21,21),"Hình thức",lesson.mode+(lesson.trial?" · Học thử":""));
         if (!lesson.address.isEmpty()) ui.tableRow(table,ui.art(R.drawable.ic_registration_location,21,21),"Địa chỉ",lesson.address);
         ui.add(view,table); ui.space(view,12);
 
+        if (lesson.inCourse()) { view.addView(ui.link("Xem cả "+count+" buổi · "+com.example.tmdt.Store.courseSchedule(sessions)+" ›",14,()->classroom.showSessions(lesson)),ui.lp(-2,-2)); ui.space(view,8); }
+
         AlertDialog dialog = ui.dialog().create();
-        if (com.example.tmdt.Exchange.needsContract(lesson)) { // UC23: hợp đồng dạy của buổi học
-            com.example.tmdt.Contract contract = exchange(classroom).contractFor(lesson);
-            boolean waiting = contract == null || contract.closed();
+        com.example.tmdt.Contract contract = exchange(classroom).contractFor(lesson);
+        boolean waiting = contract == null || contract.closed(), sendable = classroom.store.courseError(lesson) == null;
+        if (lesson.inCourse() && classroom.courseSettled(lesson)) {
+            LinearLayout paid = ui.note(R.drawable.ic_wallet,"Học phí gói: "+com.example.tmdt.PaymentState.status(classroom.coursePayment(lesson).text("status"))
+                    +".\nĐã diễn ra "+classroom.courseHeld(lesson)+"/"+count+" · Học viên xác nhận "+classroom.courseConfirmed(lesson)+". Chạm để báo hoàn thành buổi.",Ui.GREEN_BG,Ui.GREEN,Ui.INK);
+            ui.clickable(paid,()->{dialog.dismiss();((com.example.tmdt.MainActivity) classroom.context()).openPayment("LESSON",lesson.id);});
+            ui.add(view,paid); ui.space(view,12);
+        } else if (classroom.courseStep(lesson) != null && !(waiting && sendable)) {
+            ui.add(view,ui.note(R.drawable.ic_wallet,classroom.courseStep(lesson),Ui.ORANGE_BG,Ui.ORANGE,Ui.INK)); ui.space(view,12);
+        }
+        if (com.example.tmdt.Exchange.needsContract(lesson) && (sendable || !waiting)) { // UC23: hợp đồng dạy của buổi học
             LinearLayout note = ui.note(R.drawable.ic_file, contract == null ? "Chưa gửi hợp đồng dạy cho học viên. Chạm để soạn và gửi."
                     : contract.closed() ? "Hợp đồng "+contract.code+" "+contract.statusLabel().toLowerCase()+". Chạm để gửi hợp đồng mới."
-                    : "Hợp đồng "+contract.code+": "+contract.statusLabel()+". Chạm để xem.",
+                    : "Hợp đồng "+contract.code+": "+exchange(classroom).contractStatus(contract)+". Chạm để xem.",
                     waiting ? Ui.ORANGE_BG : Ui.PALE, waiting ? Ui.ORANGE : Ui.BLUE, Ui.INK);
             ui.clickable(note,()->{dialog.dismiss();exchange(classroom).openLessonContract(lesson);});
             ui.add(view,note); ui.space(view,12);
@@ -383,7 +398,7 @@ public final class TeachingScheduleFragment extends ScreenFragment {
 
         LinearLayout price = ui.row(); price.setPadding(ui.dp(14),ui.dp(10),ui.dp(16),ui.dp(10)); ui.fieldSurface(price,Ui.PALE,0);
         price.addView(ui.art(R.drawable.ic_registration_fee,22,22)); ui.gap(price,12);
-        ui.weight(price,ui.text("Học phí",16,Ui.INK,false)); price.addView(ui.text(Tutor.money(lesson.total()),19,Ui.INK,true));
+        ui.weight(price,ui.text(lesson.inCourse()?"Học phí "+count+" buổi":"Học phí",16,Ui.INK,false)); price.addView(ui.text(Tutor.money(lesson.total()*count),19,Ui.INK,true));
         ui.add(view,price); ui.space(view,18);
 
         boolean room = lesson.roomOpen() && lesson.online();

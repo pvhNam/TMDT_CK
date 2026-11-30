@@ -87,7 +87,7 @@ public final class RegistrationDetailFragment extends ScreenFragment {
         LinearLayout details = ui.table();
         registrationRow(details,R.drawable.ic_registration_calendar,"Khai giảng",item.startLabel());
         registrationRow(details,R.drawable.ic_registration_calendar,"Lịch học",item.scheduleLabel());
-        registrationRow(details,R.drawable.ic_registration_sessions,"Số buổi",item.sessions+" buổi");
+        registrationRow(details,R.drawable.ic_registration_sessions,"Số buổi",item.paceLabel());
         registrationRow(details,R.drawable.ic_registration_mode,"Hình thức",item.mode);
         if (!item.address.isEmpty()) registrationRow(details,R.drawable.ic_registration_location,"Địa điểm",item.address);
         if (item.online()) registrationRow(details,R.drawable.ic_registration_room,"Phòng học",item.roomLink.isEmpty()?"Phòng của app":item.roomHost());

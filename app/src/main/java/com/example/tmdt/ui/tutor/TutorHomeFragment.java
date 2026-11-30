@@ -59,7 +59,7 @@ public final class TutorHomeFragment extends ScreenFragment {
         Set<String> students = new HashSet<>();
         for (Lesson lesson : classroom.lessons) {
             if (!lesson.tutorId.equals(classroom.me())) continue;
-            if (lesson.pending() && !lesson.started()) pending.add(lesson);
+            if (lesson.pending() && !lesson.started() && classroom.store.course(lesson).get(0) == lesson) pending.add(lesson);
             if (lesson.confirmed() && lesson.date.equals(LocalDate.now().toString())) today.add(lesson);
             if (lesson.confirmed()) students.add(lesson.studentId);
         }
@@ -164,7 +164,8 @@ public final class TutorHomeFragment extends ScreenFragment {
         for (Lesson lesson : pending) {
             if (!allRequests && shown == 1) break;
             ui.add(requests,requestCard(lesson.studentId,lesson.studentName,lesson.title,
-                    lesson.dateLabel()+" · "+lesson.timeLabel(),"Chờ xác nhận","Xem yêu cầu",()->respond(lesson)));
+                    lesson.inCourse()?com.example.tmdt.Store.courseSchedule(classroom.store.course(lesson)):lesson.dateLabel()+" · "+lesson.timeLabel(),
+                    lesson.inCourse()?"Gói "+classroom.store.course(lesson).size()+" buổi":"Chờ xác nhận","Xem yêu cầu",()->respond(lesson)));
             ui.space(requests,10); shown++;
         }
         for (GroupClass item : classroom.store.classes) {
@@ -246,16 +247,26 @@ public final class TutorHomeFragment extends ScreenFragment {
         LinearLayout top = ui.row();
         top.addView(ui.avatar(lesson.studentId,lesson.studentName,56)); ui.gap(top,14);
         LinearLayout who = ui.column(); ui.add(who,ui.text(lesson.studentName,20,Ui.INK,true)); ui.space(who,6);
-        who.addView(ui.pill(lesson.trial?"Yêu cầu học thử":"Yêu cầu đặt lịch",13,Ui.ORANGE,Ui.ORANGE_BG),ui.lp(-2,-2));
+        who.addView(ui.pill(lesson.trial?"Yêu cầu học thử":lesson.inCourse()?"Yêu cầu gói học":"Yêu cầu đặt lịch",13,Ui.ORANGE,Ui.ORANGE_BG),ui.lp(-2,-2));
         ui.weight(top,who); ui.add(view,top); ui.space(view,16);
 
         LinearLayout table = ui.table();
         ui.tableRow(table,R.drawable.ic_file,"Môn học",lesson.title);
-        ui.tableRow(table,ui.art(R.drawable.ic_registration_calendar,21,21),"Ngày học",lesson.dateLabel());
-        ui.tableRow(table,ui.art(R.drawable.ic_registration_clock,21,21),"Thời gian",lesson.timeLabel());
+        List<Lesson> sessions = classroom.store.course(lesson); int count = sessions.size();
+        if (lesson.inCourse()) {
+            String[] schedule = com.example.tmdt.Store.courseSchedule(sessions).split(" · ");
+            ui.tableRow(table,ui.art(R.drawable.ic_registration_sessions,21,21),"Số buổi",count+" buổi");
+            ui.tableRow(table,ui.art(R.drawable.ic_registration_calendar,21,21),"Ngày học",schedule[0]);
+            ui.tableRow(table,ui.art(R.drawable.ic_registration_clock,21,21),"Thời gian",schedule[1]);
+        } else {
+            ui.tableRow(table,ui.art(R.drawable.ic_registration_calendar,21,21),"Ngày học",lesson.dateLabel());
+            ui.tableRow(table,ui.art(R.drawable.ic_registration_clock,21,21),"Thời gian",lesson.timeLabel());
+        }
         ui.tableRow(table,ui.art(R.drawable.ic_registration_mode,21,21),"Hình thức",lesson.mode);
         if (!lesson.address.isEmpty()) ui.tableRow(table,ui.art(R.drawable.ic_registration_location,21,21),"Địa chỉ",lesson.address);
-        ui.add(view,table); ui.space(view,14);
+        ui.add(view,table);
+        if (lesson.inCourse()) view.addView(ui.link("Xem cả "+count+" buổi · "+com.example.tmdt.Store.coursePeriod(sessions)+" ›",14,()->classroom.showSessions(lesson)),ui.lp(-2,-2));
+        ui.space(view,14);
 
         if (!lesson.learnerName.isEmpty()) { ui.label(view,"Người học"); ui.add(view,ui.text(lesson.learnerName+" (tài khoản "+lesson.studentName+" đặt lịch)",15,Ui.INK,false)); ui.space(view,12); }
         ui.label(view,"Mục tiêu buổi học");
@@ -264,15 +275,17 @@ public final class TutorHomeFragment extends ScreenFragment {
 
         LinearLayout price = ui.row(); price.setPadding(ui.dp(14),ui.dp(10),ui.dp(16),ui.dp(10)); ui.fieldSurface(price,Ui.PALE,0);
         price.addView(ui.art(R.drawable.ic_registration_fee,22,22)); ui.gap(price,12);
-        ui.weight(price,ui.text("Học phí",16,Ui.INK,false)); price.addView(ui.text(Tutor.money(lesson.total()),19,Ui.INK,true));
+        LinearLayout priceText = ui.column(); ui.add(priceText,ui.text(lesson.inCourse()?"Học phí cả gói":"Học phí",16,Ui.INK,false));
+        if (lesson.inCourse()) { ui.space(priceText,2); ui.add(priceText,ui.text(Tutor.money(lesson.price)+" × "+count+" buổi",13,Ui.MUTED,false)); }
+        ui.weight(price,priceText); price.addView(ui.text(Tutor.money(lesson.total()*count),19,Ui.INK,true));
         ui.add(view,price); ui.space(view,18);
 
         ScrollView scroll = new ScrollView(classroom.context()); scroll.addView(view);
         AlertDialog dialog = ui.dialog().setView(scroll).create();
         LinearLayout actions = ui.row();
-        ui.weightAction(actions,ui.action("Từ chối",0,Ui.DANGER,()->{dialog.dismiss();finish(classroom.store.rejectRequest(lesson),"Đã từ chối yêu cầu.");}),46);
+        ui.weightAction(actions,ui.action(lesson.inCourse()?"Từ chối gói":"Từ chối",0,Ui.DANGER,()->{dialog.dismiss();finish(classroom.store.rejectRequest(lesson),"Đã từ chối yêu cầu.");}),46);
         ui.gap(actions,10);
-        ui.weightAction(actions,ui.action("Chấp nhận",0,Ui.PRIMARY,()->{dialog.dismiss();accepted(lesson);}),46);
+        ui.weightAction(actions,ui.action(lesson.inCourse()?"Nhận cả gói":"Chấp nhận",0,Ui.PRIMARY,()->{dialog.dismiss();accepted(lesson);}),46);
         ui.add(view,actions); ui.space(view,6);
         TextView later = ui.link("Để sau",15,dialog::dismiss); later.setTextColor(Ui.MUTED); later.setGravity(Gravity.CENTER); ui.add(view,later);
         dialog.show();
@@ -284,7 +297,7 @@ public final class TutorHomeFragment extends ScreenFragment {
     /** UC23: chấp nhận xong thì gợi ý gửi hợp đồng dạy cho học viên. */
     private void accepted(Lesson lesson) {
         String error = classroom.store.acceptRequest(lesson);
-        finish(error,"Đã chấp nhận. Buổi học được thêm vào lịch dạy.");
+        finish(error,lesson.inCourse()?"Đã nhận cả gói. Các buổi được thêm vào lịch dạy.":"Đã chấp nhận. Buổi học được thêm vào lịch dạy.");
         if (error == null) ((com.example.tmdt.MainActivity) requireActivity()).exchange.afterAccepted(lesson);
     }
 }

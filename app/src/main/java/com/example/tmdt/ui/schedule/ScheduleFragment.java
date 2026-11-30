@@ -46,6 +46,13 @@ public final class ScheduleFragment extends ScreenFragment {
     private ViewPager2 pager;
     private View previous,following;
 
+    @Override public void onViewCreated(@NonNull View view,android.os.Bundle state){
+        super.onViewCreated(view,state);
+        com.example.tmdt.MainActivity host=(com.example.tmdt.MainActivity)requireActivity();
+        host.exchange.contracts.changes().observe(getViewLifecycleOwner(),ignored->refresh());
+        host.payments.changes.observe(getViewLifecycleOwner(),ignored->refresh());
+    }
+
     @Override protected View build() {
         LinearLayout root=ui.column();
         tutorSwitch=ui.link("Chế độ gia sư",15,this::tutorMode);ui.title(root,"Lịch học",tutorSwitch);
@@ -78,9 +85,10 @@ public final class ScheduleFragment extends ScreenFragment {
         tutorSwitch.setVisibility(classroom.isTutor()?View.VISIBLE:View.GONE);
         history.removeAllViews();history.addView(registrationsLink());
         int tab=classroom.scheduleTab;
-        List<Entry> visible=new ArrayList<>();
+        List<Entry> visible=new ArrayList<>();Set<String> courses=new HashSet<>();
         for(Lesson lesson:classroom.lessons) {
             if(!lesson.studentId.equals(classroom.me()))continue;
+            if(lesson.inCourse()){if(courses.add(lesson.course()))addCourse(visible,tab,classroom.store.course(lesson));continue;}
             boolean include=tab==1?lesson.pending()||Lesson.REJECTED.equals(lesson.status):
                     tab==2?(lesson.confirmed()&&lesson.ended())||Lesson.CANCELLED.equals(lesson.status):
                     lesson.confirmed()&&!lesson.ended();
@@ -227,6 +235,47 @@ public final class ScheduleFragment extends ScreenFragment {
         }
     }
 
+    /**
+     * A package takes one card in each tab: the whole request, its next session, or how much of it was held.
+     * A session the tutor asks to move also gets its own card under "Sắp tới".
+     */
+    private void addCourse(List<Entry> visible,int tab,List<Lesson> sessions) {
+        Lesson first=sessions.get(0),last=null;int count=sessions.size(),held=0,stopped=0;
+        List<Lesson> ahead=new ArrayList<>();List<Object> data=new ArrayList<>();
+        for(Lesson one:com.example.tmdt.Store.byTime(sessions)) {
+            data.add(one.toMap());
+            if(Lesson.CANCELLED.equals(one.status))stopped++;
+            else if(one.confirmed()&&one.ended()){held++;last=one;}
+            else if(one.confirmed())ahead.add(one);
+        }
+        String id="course/"+first.course(),schedule=com.example.tmdt.Store.courseSchedule(sessions),step=classroom.courseStep(first);
+        Supplier<View> all=()->ui.link("Xem cả "+count+" buổi ›",14,()->classroom.showSessions(first));
+        if(tab==1&&stopped==0&&(first.pending()||Lesson.REJECTED.equals(first.status)))
+            visible.add(new Entry(id,first.start(),data,()->lessonCard(first,schedule,ui.lessonStatus(first),courseExtra(null,first,all.get()))));
+        if(tab==2&&(stopped>0||held>0)) {
+            Lesson shown=last==null?first:last;boolean settled=classroom.courseSettled(first);
+            int confirmed=classroom.courseConfirmed(first);
+            String when=!settled&&held>0?"Đã qua "+held+"/"+count+" buổi":held==0?"Chưa học buổi nào":"Đã diễn ra "+held+"/"+count+" · Đã xác nhận "+confirmed;
+            TextView status=stopped>0?ui.pill("Đã dừng",14,Ui.MUTED,0xFFEEF2F7):!settled?ui.pill("Chưa thanh toán",14,Ui.ORANGE,Ui.ORANGE_BG):ui.pill(held+"/"+count+" buổi",14,Ui.GREEN,Ui.GREEN_BG);
+            visible.add(new Entry(id,shown.start(),Arrays.asList(data,held,confirmed,settled),()->lessonCard(shown,when,status,courseExtra(null,first,all.get()))));
+        }
+        if(tab!=0||ahead.isEmpty())return;
+        for(Lesson one:ahead) {
+            boolean next=one==ahead.get(0);
+            if(!next&&!one.proposal())continue;
+            visible.add(new Entry(id+"/"+one.number(),one.start(),Arrays.asList(data,held,next,step),()->lessonCard(one,one.dayLabel(),
+                    ui.pill("Buổi "+one.number()+"/"+count,14,Ui.GREEN,Ui.GREEN_BG),next?courseExtra(step,first,all.get()):null)));
+        }
+    }
+    private View courseExtra(String step,Lesson first,View all) {
+        LinearLayout extra=ui.column();
+        if(step!=null) {
+            LinearLayout note=ui.note(R.drawable.ic_wallet,step,Ui.ORANGE_BG,Ui.ORANGE,Ui.INK);
+            ui.clickable(note,()->((com.example.tmdt.MainActivity)requireActivity()).openPayment("LESSON",first.id));ui.add(extra,note);
+        }
+        extra.addView(all,ui.lp(-2,-2));return extra;
+    }
+
     /** One coming session of a class; the soonest one also lists the sessions after it. */
     private Entry upcoming(GroupClass item,GroupClass.Session session,List<GroupClass.Session> ahead,Object snapshot) {
         boolean next=session==ahead.get(0);int later=next?ahead.size()-1:0;
@@ -257,16 +306,9 @@ public final class ScheduleFragment extends ScreenFragment {
         heading.addView(ui.pill((ahead.size()-1)+" buổi tiếp theo",13,Ui.WHITE,Ui.BLUE),ui.lp(-2,-2));
         ui.weight(head,heading);ui.add(view,head);ui.space(view,14);
         for(GroupClass.Session session:ahead.subList(1,ahead.size())) {
-            LinearLayout row=ui.row();row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(ui.dp(10),ui.dp(9),ui.dp(12),ui.dp(9));
-            ui.fieldSurface(row,Ui.WHITE,Ui.BORDER);
-            TextView number=ui.text(String.valueOf(session.number),15,Ui.BLUE,true);number.setGravity(Gravity.CENTER);ui.surface(number,Ui.PALE,19,0);
-            row.addView(number,ui.lp(38,38));ui.gap(row,12);
-            LinearLayout text=ui.column();
-            ui.add(text,ui.text(GroupClass.DAYS[session.date.getDayOfWeek().getValue()-1]+", "+session.date.format(Lesson.DATE),15,Ui.INK,true));ui.space(text,2);
-            ui.add(text,ui.text(session.timeLabel()+" · Buổi "+session.number+"/"+item.sessions,13,Ui.MUTED,false));
-            ui.weight(row,text);
-            if(session.moved()){ui.gap(row,6);row.addView(ui.pill("Đã đổi lịch",12,Ui.GREEN,Ui.GREEN_BG),ui.lp(-2,-2));}
-            ui.add(view,row);ui.space(view,8);
+            ui.add(view,ui.sessionRow(session.number,GroupClass.DAYS[session.date.getDayOfWeek().getValue()-1]+", "+session.date.format(Lesson.DATE),
+                    session.timeLabel()+" · Buổi "+session.number+"/"+item.sessions,session.moved()?ui.pill("Đã đổi lịch",12,Ui.GREEN,Ui.GREEN_BG):null));
+            ui.space(view,8);
         }
         ui.space(view,6);
         AlertDialog dialog=ui.dialog().create();
@@ -292,22 +334,24 @@ public final class ScheduleFragment extends ScreenFragment {
         row.setContentDescription("Lớp đã đăng ký"); ui.clickable(row,classroom::openRegistrations); return row;
     }
 
-    private View lessonCard(Lesson lesson) {
+    private View lessonCard(Lesson lesson) { return lessonCard(lesson,lesson.dateLabel()+" · "+lesson.timeLabel(),ui.lessonStatus(lesson),null); }
+    private View lessonCard(Lesson lesson,String when,TextView status,View extra) {
         LinearLayout card=ui.bordered();card.setPadding(ui.dp(10),ui.dp(10),ui.dp(10),ui.dp(10));
         LinearLayout row=ui.row();row.setGravity(Gravity.TOP);
         row.addView(ui.avatar(lesson.tutorId,lesson.tutorName,73));ui.gap(row,14);
         LinearLayout details=ui.column();ui.space(details,4);
         LinearLayout titleRow=ui.row();titleRow.setGravity(Gravity.TOP);
         TextView title=ui.text(lesson.title,lesson.title.length()>14?14:17,Ui.INK,true);ui.weight(titleRow,title);ui.gap(titleRow,4);
-        titleRow.addView(ui.lessonStatus(lesson));ui.add(details,titleRow);ui.space(details,2);
+        titleRow.addView(status);ui.add(details,titleRow);ui.space(details,2);
         TextView teacher=ui.text(lesson.tutorName,15,Ui.MUTED,false);ui.clickable(teacher,()->classroom.openTutor(lesson.tutorId,lesson.tutorName));ui.add(details,teacher);ui.space(details,8);
-        ui.add(details,ui.fact(ui.art(R.drawable.ic_registration_calendar,18,18),lesson.dateLabel()+" · "+lesson.timeLabel(),14,Ui.MUTED,false));
-        ui.add(details,ui.fact(ui.art(R.drawable.ic_registration_mode,18,18),lesson.mode+(lesson.trial?" · Học thử":""),15,Ui.MUTED,false));
+        ui.add(details,ui.fact(ui.art(R.drawable.ic_registration_calendar,18,18),when,14,Ui.MUTED,false));
+        ui.add(details,ui.fact(ui.art(R.drawable.ic_registration_mode,18,18),lesson.mode+(lesson.trial?" · Học thử":lesson.inCourse()?" · Gói "+classroom.store.course(lesson).size()+" buổi":""),15,Ui.MUTED,false));
         ui.weight(row,details);ui.add(card,row);
-        if(lesson.proposal()&&lesson.confirmed()) {
+        if(lesson.proposal()&&lesson.confirmed()&&!(lesson.inCourse()&&lesson.started())) {
             ui.space(card,8);LinearLayout proposal=ui.note(R.drawable.ic_clock,"Gia sư đề nghị đổi lịch. Chạm để xem.",Ui.ORANGE_BG,Ui.BLUE,Ui.ORANGE);
             ui.clickable(proposal,()->{classroom.lessonId=lesson.id;classroom.show("reschedule");});ui.add(card,proposal);
         }
+        if(extra!=null){ui.space(card,8);ui.add(card,extra);}
         ui.space(card,9);
         LinearLayout actions=ui.row();
         ui.weightAction(actions,ui.action("Nhắn tin",0,Ui.OUTLINE,()->classroom.message(lesson.tutorName)),38);ui.gap(actions,9);

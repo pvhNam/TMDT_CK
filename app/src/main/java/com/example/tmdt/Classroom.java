@@ -375,10 +375,75 @@ public final class Classroom {
         return count;
     }
     public boolean lessonPaid(Lesson lesson){
-        if (!Lesson.fromTutorRequest(lesson.id)) return host.payments.paid("LESSON",lesson.id);
+        if (!Lesson.paidByContract(lesson.id)) return host.payments.paid("LESSON",lesson.id);
         Contract contract=host.exchange.contractFor(lesson);
         return contract!=null && host.payments.paid("CONTRACT",contract.id);
     }
+    /** The one payment of a weekly package, made through its contract. */
+    public PaymentState.Row coursePayment(Lesson lesson){
+        Contract contract=host.exchange.contractFor(lesson);
+        return contract==null?null:host.payments.paymentFor("CONTRACT",contract.id);
+    }
+    /** The tuition was received, even when some of it is being refunded or already has been. */
+    public boolean courseSettled(Lesson lesson){return settled(coursePayment(lesson));}
+    static boolean settled(PaymentState.Row payment){
+        return payment!=null&&Arrays.asList("PAID","PAID_REVIEW","REFUND_REQUESTED","CLOSED_REFUNDED").contains(payment.text("status"));
+    }
+    /** Sessions the student has confirmed: each one adds its whole fee to the payment's earned amount. */
+    public int courseConfirmed(Lesson lesson){
+        PaymentState.Row payment=coursePayment(lesson);
+        return payment==null||lesson.price==0?0:(int)(payment.number("earned_amount")/lesson.price);
+    }
+    public int courseHeld(Lesson lesson){
+        int held=0;for(Lesson one:store.course(lesson))if(one.confirmed()&&one.ended())held++;
+        return held;
+    }
+    /** What an accepted package still needs before its first session, or null once it is paid or stopped. */
+    public String courseStep(Lesson lesson){
+        List<Lesson> sessions=store.course(lesson);
+        for(Lesson one:sessions)if(!one.confirmed())return null;
+        if(!lesson.inCourse()||host.exchange.contracts.loading()||courseSettled(lesson))return null;
+        boolean teaching=lesson.tutorId.equals(me());
+        if(store.courseError(lesson)!=null)return teaching?"Học viên chưa thanh toán gói trước buổi đầu.":"Đã quá hạn thanh toán gói. Hãy dừng gói và đặt lại.";
+        Lesson first=Store.byTime(sessions).get(0);Contract contract=host.exchange.contractFor(lesson);
+        String due=first.dateLabel()+" "+first.start().format(Lesson.TIME);
+        if(contract==null||contract.closed())return teaching?"Chưa gửi hợp đồng của gói cho học viên.":"Chờ gia sư gửi hợp đồng của gói.";
+        if(contract.pending())return teaching?"Chờ học viên xác nhận hợp đồng của gói.":"Xác nhận hợp đồng và thanh toán cả gói trước "+due+".";
+        return teaching?"Chờ học viên thanh toán cả gói trước "+due+".":"Thanh toán cả gói "+Tutor.money(lesson.price*sessions.size())+" trước "+due+".";
+    }
+    /** When a session of a package's payment takes place, empty for any other payment. */
+    public String sessionTime(PaymentState.Row payment,int number){
+        Contract contract="CONTRACT".equals(payment.text("type"))?host.exchange.contracts.contract(payment.text("source_id")):null;
+        Lesson lesson=contract==null||!Lesson.inCourse(contract.lessonId)?null:store.lesson(Lesson.courseLessonId(Lesson.courseOf(contract.lessonId),number));
+        return lesson==null?"":lesson.dayLabel()+(Lesson.CANCELLED.equals(lesson.status)?" · Đã hủy":"");
+    }
+    /** Every session of a package in date order; busy ones are marked while the student is still choosing a schedule. */
+    public void showSessions(List<Lesson> sessions,List<Lesson> busy){
+        Lesson first=sessions.get(0);boolean teaching=first.tutorId.equals(me());
+        LinearLayout view=ui.column();view.setPadding(ui.dp(18),ui.dp(18),ui.dp(18),ui.dp(14));
+        LinearLayout head=ui.row();head.setGravity(Gravity.CENTER_VERTICAL);head.setPadding(ui.dp(12),ui.dp(12),ui.dp(12),ui.dp(12));
+        ui.cardSurface(head,Ui.PALE,0);
+        head.addView(teaching?ui.avatar(first.studentId,first.studentName,58):ui.avatar(first.tutorId,first.tutorName,58));ui.gap(head,12);
+        LinearLayout heading=ui.column();
+        TextView title=ui.text(first.title,18,Ui.INK,true);title.setMaxLines(2);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        ui.add(heading,title);ui.space(heading,3);ui.add(heading,ui.text(Store.courseSchedule(sessions),13,Ui.MUTED,false));ui.space(heading,7);
+        heading.addView(ui.pill("Gói "+sessions.size()+" buổi",13,Ui.WHITE,Ui.BLUE),ui.lp(-2,-2));
+        ui.weight(head,heading);ui.add(view,head);ui.space(view,14);
+        for(Lesson one:Store.byTime(sessions)){
+            TextView tag=busy.contains(one)?ui.pill("Trùng lịch",12,Ui.RED,0xFFFFE9EC)
+                    :Lesson.CANCELLED.equals(one.status)?ui.pill("Đã hủy",12,Ui.MUTED,0xFFEEF2F7)
+                    :one.confirmed()&&one.ended()?courseSettled(one)?ui.pill("Đã diễn ra",12,Ui.GREEN,Ui.GREEN_BG):ui.pill("Đã qua",12,Ui.MUTED,0xFFEEF2F7)
+                    :one.confirmed()&&one.proposal()?ui.pill("Chờ đổi lịch",12,Ui.ORANGE,Ui.ORANGE_BG):null;
+            String day=GroupClass.DAYS[LocalDate.parse(one.date).getDayOfWeek().getValue()-1]+", "+one.dateLabel();
+            ui.add(view,ui.sessionRow(one.number(),day,one.timeLabel()+" · Buổi "+one.number()+"/"+sessions.size(),tag));ui.space(view,8);
+        }
+        ui.space(view,6);
+        AlertDialog dialog=ui.dialog().create();
+        ui.addAction(view,ui.action("Đóng",0,Ui.PRIMARY,dialog::dismiss),46);
+        ScrollView scroll=new ScrollView(host);scroll.addView(view);
+        dialog.setView(scroll);dialog.show();
+    }
+    public void showSessions(Lesson lesson){showSessions(store.course(lesson),new ArrayList<>());}
     public void openRoom(Lesson lesson){
         if(!lessonPaid(lesson)){host.openPayment("LESSON",lesson.id);return;}
         if(!lesson.roomOpen()){dialog("Phòng học trực tuyến","Phòng học mở trước giờ bắt đầu 10 phút và đóng khi buổi học kết thúc.");return;}
@@ -449,8 +514,11 @@ public final class Classroom {
                 list.add(new Alert(R.drawable.ic_users,"Đăng ký lớp mới",registration.studentName+" muốn vào lớp \""+item.title+"\".",()->openClass(item,"review")));
         for(Lesson lesson:lessons){
             if(!lesson.tutorId.equals(me()))continue;
-            if(lesson.pending()&&!lesson.started())
-                list.add(new Alert(R.drawable.ic_mail,"Yêu cầu đặt lịch mới",lesson.studentName+" · "+lesson.title+" · "+lesson.dateLabel()+" "+lesson.timeLabel(),()->show("tutorHome")));
+            boolean first=store.course(lesson).get(0)==lesson;
+            if(lesson.pending()&&!lesson.started()&&first)
+                list.add(lesson.inCourse()?new Alert(R.drawable.ic_mail,"Yêu cầu gói học mới",lesson.studentName+" · Gói "+store.course(lesson).size()+" buổi · "+Store.courseSchedule(store.course(lesson)),()->show("tutorHome"))
+                        :new Alert(R.drawable.ic_mail,"Yêu cầu đặt lịch mới",lesson.studentName+" · "+lesson.title+" · "+lesson.dateLabel()+" "+lesson.timeLabel(),()->show("tutorHome")));
+            if(lesson.inCourse()&&first)courseAlert(list,lesson);
             if(lesson.replied()&&!replySeen(lesson))
                 list.add(new Alert(R.drawable.ic_calendar,"Phản hồi đổi lịch",lesson.replyText(),()->teachOn(LocalDate.parse(lesson.date))));
             if(lesson.confirmed()&&lesson.date.equals(today.toString())&&!lesson.ended())
@@ -478,6 +546,7 @@ public final class Classroom {
             if(!lesson.studentId.equals(me()))continue;
             if(lesson.proposal()&&lesson.confirmed()&&!lesson.started())
                 list.add(new Alert(R.drawable.ic_calendar,"Gia sư đề xuất đổi lịch",lesson.title+": "+lesson.proposalLabel(),()->openLesson(lesson)));
+            if(lesson.inCourse()&&store.course(lesson).get(0)==lesson)courseAlert(list,lesson);
             if(lesson.needsConfirmation())
                 list.add(new Alert(R.drawable.ic_calendar,"Xác nhận buổi học",lesson.title+" · "+lesson.dateLabel()+" đã kết thúc. Xác nhận hoàn thành.",()->openLesson(lesson)));
             if(lesson.confirmed()&&lesson.date.equals(today.toString())&&!lesson.ended())
@@ -486,6 +555,13 @@ public final class Classroom {
         for(Map.Entry<GroupClass,GroupMatch.Request> entry:suggestions().entrySet())
             list.add(new Alert(R.drawable.ic_users,"Lớp hợp với tin đăng của bạn","\""+entry.getKey().title+"\" khớp tin đăng \""+entry.getValue().title+"\".",()->openClass(entry.getKey(),"join")));
         return list;
+    }
+    /** One line per package: the step before it is paid, then the held sessions that are not confirmed yet. */
+    private void courseAlert(List<Alert> list,Lesson lesson){
+        String step=courseStep(lesson);int open=lessonPaid(lesson)?courseHeld(lesson)-courseConfirmed(lesson):0;
+        if(step!=null)list.add(new Alert(R.drawable.ic_wallet,"Gói học "+lesson.title,step,()->host.openPayment("LESSON",lesson.id)));
+        else if(open>0)list.add(new Alert(R.drawable.ic_calendar,lesson.tutorId.equals(me())?"Báo hoàn thành buổi học":"Xác nhận buổi đã học",
+                "Gói "+lesson.title+" còn "+open+" buổi đã diễn ra chưa được xác nhận.",()->host.openPayment("LESSON",lesson.id)));
     }
     private void teachOn(LocalDate day){teachingDay=day;teachingMonth=false;show("teaching");}
     private void openUrl(String url){
@@ -540,12 +616,22 @@ public final class Classroom {
     }
     /** A booking or trial request from the signed-in student to the tutor chosen on the home screen. */
     public Lesson request(Tutor tutor,String title,LocalDate date,int hour,int minute,int minutes,String mode,String goal,String address,boolean trial,int price){
-        Lesson lesson=new Lesson(store.newId("lessons"),tutor.id,tutor.name,me(),myName(),title,date.toString(),hour,minutes,mode,goal,address,trial,price,Lesson.PENDING);
+        return request(store.newId("lessons"),tutor,title,date,hour,minute,minutes,mode,goal,address,trial,price);
+    }
+    private Lesson request(String id,Tutor tutor,String title,LocalDate date,int hour,int minute,int minutes,String mode,String goal,String address,boolean trial,int price){
+        Lesson lesson=new Lesson(id,tutor.id,tutor.name,me(),myName(),title,date.toString(),hour,minutes,mode,goal,address,trial,price,Lesson.PENDING);
         lesson.minute=minute;return lesson;
     }
+    /** A weekly package: one lesson per date, numbered in order. */
+    public List<Lesson> requestCourse(Tutor tutor,String title,List<LocalDate> dates,int hour,int minute,int minutes,String mode,String goal,String address,int price){
+        String id=store.newId("lessons");List<Lesson> sessions=new ArrayList<>();
+        for(LocalDate date:dates)sessions.add(request(Lesson.courseLessonId(id,sessions.size()+1),tutor,title,date,hour,minute,minutes,mode,goal,address,false,price));
+        return sessions;
+    }
     /** Saves a new booking or trial request unless a rule refuses it, then shows it under "Chờ xác nhận". */
-    public boolean saveRequest(Lesson lesson){
-        String error=store.request(lesson);
+    public boolean saveRequest(Lesson lesson){return requestSaved(store.request(lesson));}
+    public boolean saveRequest(List<Lesson> sessions){return requestSaved(store.request(sessions));}
+    private boolean requestSaved(String error){
         if(error!=null){dialog("Chưa gửi được yêu cầu",error);return false;}
         hideKeyboard();scheduleTab=1;bookingDraft=null;show("schedule");
         notice("Đã gửi yêu cầu. Gia sư sẽ xác nhận yêu cầu của bạn.");

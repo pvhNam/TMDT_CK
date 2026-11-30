@@ -49,7 +49,7 @@ public final class JoinClassFragment extends ScreenFragment {
         LinearLayout table = ui.table();
         ui.tableRow(table,ui.art(R.drawable.ic_registration_calendar,21,21),"Khai giảng",item.startLabel());
         ui.tableRow(table,ui.art(R.drawable.ic_registration_calendar,21,21),"Lịch học",item.scheduleLabel());
-        ui.tableRow(table,ui.art(R.drawable.ic_registration_sessions,21,21),"Số buổi học",item.sessions+" buổi");
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_sessions,21,21),"Số buổi học",item.paceLabel());
         ui.tableRow(table,ui.art(R.drawable.ic_registration_mode,21,21),"Hình thức",item.mode);
         if (!item.address.isEmpty()) ui.tableRow(table,ui.art(R.drawable.ic_registration_location,21,21),"Địa điểm",item.address);
         ui.add(body,table); ui.space(body,6);
@@ -76,7 +76,9 @@ public final class JoinClassFragment extends ScreenFragment {
         }
         ui.section(body,"Học phí",18); ui.space(body,8);
         LinearLayout price = ui.row(); price.setPadding(ui.dp(15),ui.dp(10),ui.dp(15),ui.dp(10)); ui.cardSurface(price,Ui.PALE,0);
-        price.addView(ui.art(R.drawable.ic_registration_fee,22,22)); ui.gap(price,17); price.addView(ui.text(item.priceLabel(),22,Ui.INK,true));
+        price.addView(ui.art(R.drawable.ic_registration_fee,22,22)); ui.gap(price,17); LinearLayout amount = ui.column(); ui.add(amount,ui.text(item.priceLabel(),22,Ui.INK,true));
+        if (!item.sessionPriceLabel().isEmpty()) ui.add(amount,ui.text(item.sessionPriceLabel(),14,Ui.MUTED,false));
+        ui.weight(price,amount);
         ui.add(body,price); ui.space(body,20);
 
         if (mine) {

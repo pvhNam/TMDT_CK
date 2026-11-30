@@ -35,11 +35,11 @@ public final class ContractsFragment extends Fragment {
         if (state != null) tab = state.getInt("tab");
         ExUi.header(binding.header, getString(R.string.ex_contracts_title), null, exchange::back);
         if(com.example.tmdt.ui.common.SectionHubFragment.embedded(this))binding.header.getRoot().setVisibility(View.GONE);
-        adapter = new SimpleAdapter<>(ItemContractBinding::inflate, c -> c.id, (b, c) -> {
+        adapter = new SimpleAdapter<>(ItemContractBinding::inflate, c -> c.id, exchange::contractStatus, (b, c) -> {
             String me = contracts.myId();
             b.subject.setText(c.subject);
             b.code.setText(c.code + " · " + ExUi.date(c.createdAt));
-            ExUi.pill(b.status, c.awaits(me) ? "Chờ bạn xác nhận" : c.statusLabel(), ExUi.kind(c));
+            ExUi.pill(b.status, c.awaits(me) ? "Chờ bạn xác nhận" : exchange.contractStatus(c), ExUi.kind(c));
             b.party.setText((me.equals(c.studentId) ? "Gia sư: " : "Học viên: ") + c.otherName(me));
             b.schedule.setText(c.sessionsLabel() + " · " + c.schedule);
             ExUi.detailIcon(b.schedule, R.drawable.ic_registration_calendar);
@@ -53,6 +53,7 @@ public final class ContractsFragment extends Fragment {
         binding.tabs.setSelectedTabIndicatorHeight(((MainActivity)requireActivity()).classroom.ui.dp(2));
         binding.tabs.getLayoutParams().height=((MainActivity)requireActivity()).classroom.ui.dp(44);
         contracts.changes().observe(getViewLifecycleOwner(), ignored -> render());
+        ((MainActivity) requireActivity()).payments.changes.observe(getViewLifecycleOwner(), ignored -> render());
         contracts.start();
         render();
     }
