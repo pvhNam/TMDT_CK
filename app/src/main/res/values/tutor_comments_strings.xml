@@ -28,4 +28,5 @@
     <string name="tutor_comments_required">Vui lòng nhập nội dung trước khi gửi.</string>
     <string name="tutor_comments_just_sent">Vừa gửi</string>
     <string name="thread_reply_context">Trả lời %1$s</string>
+    <string name="thread_reply_count">%1$d câu trả lời</string>
 </resources>
