@@ -57,7 +57,7 @@ public final class LessonDetailFragment extends ScreenFragment {
         price.addView(ui.art(R.drawable.ic_registration_fee,22,22)); ui.gap(price,12);
         ui.weight(price,ui.text("Học phí",17,Ui.INK,false)); price.addView(ui.text(Tutor.money(lesson.total()),20,Ui.INK,true));
         ui.add(body,price); ui.space(body,10);
-        if(lesson.confirmed()){
+        if(lesson.confirmed() && !Lesson.fromTutorRequest(lesson.id)){
             com.example.tmdt.MainActivity host=(com.example.tmdt.MainActivity)requireActivity();
             com.example.tmdt.PaymentState.Row payment=host.payments.paymentFor("LESSON",lesson.id);
             ui.addAction(body,ui.action(payment==null?"Thanh toán học phí":"Thanh toán · "+com.example.tmdt.PaymentState.status(payment.text("status")),R.drawable.ic_wallet,Ui.PRIMARY,()->host.openPayment("LESSON",lesson.id)),48);ui.space(body,12);
@@ -106,7 +106,7 @@ public final class LessonDetailFragment extends ScreenFragment {
         if (Lesson.CANCELLED.equals(lesson.status)) return ui.action("Buổi học đã hủy",0,Ui.DISABLED,null);
         if (Lesson.REJECTED.equals(lesson.status)) return ui.action("Yêu cầu bị từ chối",0,Ui.DISABLED,null);
         if (lesson.pending()) return ui.action("Đang chờ gia sư xác nhận",0,Ui.DISABLED,null);
-        if(!lesson.finished&&!((com.example.tmdt.MainActivity)requireActivity()).payments.paid("LESSON",lesson.id))return ui.action("Thanh toán để xác nhận lịch học",0,Ui.PRIMARY,()->((com.example.tmdt.MainActivity)requireActivity()).openPayment("LESSON",lesson.id));
+        if(!lesson.finished&&!classroom.lessonPaid(lesson))return ui.action(Lesson.fromTutorRequest(lesson.id)?"Xem hợp đồng và học phí":"Thanh toán để xác nhận lịch học",0,Ui.PRIMARY,()->((com.example.tmdt.MainActivity)requireActivity()).openPayment("LESSON",lesson.id));
         if (lesson.finished) return ui.action("Đã xác nhận hoàn thành",0,Ui.DISABLED,null);
         if (lesson.needsConfirmation()) return ui.action("Xác nhận hoàn thành",0,Ui.PRIMARY,()->classroom.show("confirm"));
         if (lesson.roomOpen()) return lesson.online() ? ui.action("Vào phòng học",R.drawable.ic_video,Ui.PRIMARY,()->classroom.openRoom(lesson))

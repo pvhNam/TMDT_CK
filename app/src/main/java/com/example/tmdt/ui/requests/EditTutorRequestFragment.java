@@ -53,7 +53,12 @@ public final class EditTutorRequestFragment extends Fragment {
 
     private void initialize() {
         input(binding.requestTitle, "title"); input(binding.requestBudget, "budget");
-        input(binding.requestSchedule, "schedule"); input(binding.requestDescription, "description");
+        input(binding.requestSchedule, "schedule");
+        binding.requestSchedule.setOnClickListener(v -> {
+            host().hideKeyboard();
+            RequestSchedulePicker.show(binding.requestSchedule);
+        });
+        input(binding.requestDescription, "description");
         binding.requestSubject.setText(manager.draft("subject_name"));
         String level = manager.draft("level");
         binding.requestLevel.setText(level.isEmpty() ? "" : CatalogState.level(level));

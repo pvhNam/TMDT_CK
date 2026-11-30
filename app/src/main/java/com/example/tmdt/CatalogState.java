@@ -109,27 +109,47 @@ public final class CatalogState extends ViewModel {
         }
         changed();
     }
+    public static final class Filters {
+        public static final Filters ALL = new Filters(0, Long.MAX_VALUE, "", "");
+        public final long minPrice, maxPrice;
+        public final String mode, level;
+
+        public Filters(long minPrice, long maxPrice, String mode, String level) {
+            this.minPrice = minPrice; this.maxPrice = maxPrice;
+            this.mode = mode; this.level = level;
+        }
+
+        public boolean active() {
+            return minPrice > 0 || maxPrice < Long.MAX_VALUE || !mode.isEmpty() || !level.isEmpty();
+        }
+
+        boolean matchesMode(String value) {
+            return mode.isEmpty() || mode.equals(value) || "CA_HAI".equals(value);
+        }
+    }
+
+    private Filters filters = Filters.ALL;
+    public Filters filters() { return filters; }
+    public void filters(Filters value) { filters = value; }
+
+    public Offering matchingOffering(Teacher teacher) {
+        Offering selected = null;
+        for (Offering offering : teacher.offerings) {
+            if ((!subject.isEmpty() && !subject.equals(offering.subjectId))
+                    || (!filters.level.isEmpty() && !filters.level.equals(offering.level))
+                    || offering.price < filters.minPrice || offering.price > filters.maxPrice) continue;
+            if (selected == null || offering.price < selected.price) selected = offering;
+        }
+        return selected;
+    }
+
     public List<Teacher> results() {
         List<Teacher> result = new ArrayList<>();
         String keyword = normalize(query);
 
         for (Teacher teacher : teachers.values()) {
-            if (teacher.offerings.isEmpty()) {
-                continue;
-            }
-
-            boolean matchesSubject = subject.isEmpty();
-            for (Offering offering : teacher.offerings) {
-                if (offering.subjectId.equals(subject)) {
-                    matchesSubject = true;
-                }
-            }
-
-            String teacherName = normalize(teacher.name);
-            boolean matchesName = teacherName.contains(keyword);
-            if (matchesName && matchesSubject) {
-                result.add(teacher);
-            }
+            if (normalize(teacher.name).contains(keyword) && filters.matchesMode(teacher.mode)
+                    && matchingOffering(teacher) != null) result.add(teacher);
         }
         return result;
     }

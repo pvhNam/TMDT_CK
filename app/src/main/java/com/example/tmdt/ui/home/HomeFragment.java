@@ -56,6 +56,14 @@ public final class HomeFragment extends Fragment {
         });
         AccountState account=new ViewModelProvider(requireActivity()).get(AccountState.class);
         binding.search.setText(catalog.query());
+        binding.filterButton.setOnClickListener(v -> {
+            host().hideKeyboard();
+            TutorFilterSheet.show(requireContext(), catalog.filters(), filters -> {
+                if (binding == null) return;
+                catalog.filters(filters);
+                searchTeachers();
+            });
+        });
         binding.searchButton.setOnClickListener(v -> searchTeachers());
         binding.search.setOnEditorActionListener((input, action, event) -> {
             if (action == EditorInfo.IME_ACTION_SEARCH) {
@@ -70,6 +78,7 @@ public final class HomeFragment extends Fragment {
         setUpPager();
         binding.refresh.setOnClickListener(v->catalog.reload());binding.retry.setOnClickListener(v->catalog.reload());
         binding.clearSearch.setOnClickListener(v -> {
+            catalog.filters(CatalogState.Filters.ALL);
             catalog.subject("");
             catalog.query("");
             binding.search.setText("");
@@ -114,7 +123,10 @@ public final class HomeFragment extends Fragment {
     private void renderResults(){
         boolean loading=catalog.loading(),failed=!catalog.error().isEmpty();
         List<CatalogState.Teacher> teachers=catalog.results();
-        boolean searched=!catalog.query().isEmpty()||!catalog.subject().isEmpty();
+        CatalogState.Filters filters=catalog.filters();
+        boolean searched=!catalog.query().isEmpty()||!catalog.subject().isEmpty()||filters.active();
+        binding.filterButton.setStrokeWidth(host().classroom.ui.dp(filters.active()?3:1));
+        binding.filterButton.setContentDescription(getString(filters.active()?R.string.tutor_filter_active:R.string.tutor_filter_title));
         boolean retained=pages.getItemCount()>0;
         if(!loading&&!pulling)binding.pullRefresh.setRefreshing(false);
         binding.progress.setVisibility(loading&&!retained&&!pulling?View.VISIBLE:View.GONE);
@@ -129,24 +141,23 @@ public final class HomeFragment extends Fragment {
         if(loading||failed)return;
         List<Shown> shown=new ArrayList<>();StringBuilder key=new StringBuilder();
         for(CatalogState.Teacher teacher:teachers){
-            CatalogState.Offering selected=null;
-            for(CatalogState.Offering offering:teacher.offerings){
-                if((catalog.subject().isEmpty()||catalog.subject().equals(offering.subjectId))
-                        &&(selected==null||offering.price<selected.price))selected=offering;
-            }
+            CatalogState.Offering selected=catalog.matchingOffering(teacher);
             if(selected==null)continue;
             shown.add(new Shown(teacher,selected));
             key.append(teacher.id).append('|').append(teacher.name).append('|').append(teacher.mode).append('|')
                     .append(selected.subjectId).append('|').append(selected.level).append('|').append(selected.price).append('\n');
         }
         binding.results.setVisibility(shown.isEmpty()?View.GONE:View.VISIBLE);
-        if(shown.isEmpty())binding.message.setVisibility(View.VISIBLE);
-        String filter=catalog.query()+"|"+catalog.subject();
+        if(shown.isEmpty()){
+            binding.message.setVisibility(View.VISIBLE);
+            binding.clearSearch.setVisibility(searched?View.VISIBLE:View.GONE);
+        }
+        String filter=catalog.query()+"|"+catalog.subject()+"|"+filters.mode+"|"+filters.level+"|"+filters.minPrice+"|"+filters.maxPrice;
         if(!key.toString().equals(shownTutors)){
             shownTutors=key.toString();pages.show(shown);
-            if(!filter.equals(shownFilter))binding.resultsPager.setCurrentItem(0,false);
             fitPager();
         }
+        if(!filter.equals(shownFilter))binding.resultsPager.setCurrentItem(0,false);
         shownFilter=filter;
         renderPagerBar();
     }

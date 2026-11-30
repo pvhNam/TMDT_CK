@@ -30,6 +30,10 @@ public final class BookingFragment extends ScreenFragment {
     private EditText goal, address;
     /** Người học (id trong users/{uid}/learners, "" = bản thân) – một tài khoản đặt lịch cho nhiều học viên. */
     private String learnerId="";
+    private String requestId="", requestedSchedule="";
+    private int requestFee;
+    private com.example.tmdt.TutorRequestManager requestManager(){return new androidx.lifecycle.ViewModelProvider(requireActivity()).get(com.example.tmdt.TutorRequestManager.class);}
+    private int fee(){return requestId.isEmpty()?tutor.price(minutes):requestFee;}
 
     /** Defaults for a new booking, or the draft kept while the trial screen was open or the classroom was recreated. */
     private void start() {
@@ -39,6 +43,8 @@ public final class BookingFragment extends ScreenFragment {
         while(classroom.store.conflict(tutor.id,classroom.me(),selectedDate.toString(),hour,minute,minutes,"")!=null) selectedDate=selectedDate.plusDays(1);
         savedGoal="";
         if(state!=null) {
+            requestId=state.getString("request_id",""); requestedSchedule=state.getString("request_schedule","");
+            requestFee=state.getInt("request_fee",0);
             selectedDate=LocalDate.parse(state.getString("date",selectedDate.toString()));
             hour=state.getInt("hour",19);minute=state.getInt("minute",0);minutes=state.getInt("minutes",60);
             mode=state.getString("mode","Trực tuyến");savedGoal=state.getString("goal",savedGoal);savedAddress=state.getString("address","");
@@ -60,14 +66,16 @@ public final class BookingFragment extends ScreenFragment {
         LinearLayout verified=ui.row();verified.setGravity(Gravity.CENTER_VERTICAL);verified.setPadding(ui.dp(7),ui.dp(3),ui.dp(9),ui.dp(3));ui.fieldSurface(verified,Ui.PALE,0);
         verified.addView(ui.icon(R.drawable.ic_star,14,Ui.GOLD));ui.gap(verified,4);verified.addView(ui.text("Đã xác minh",12,Ui.BLUE,true));
         meta.addView(verified);ui.gap(meta,10);
-        TextView price=ui.text(tutor.rateLabel(),15,Ui.INK,true);price.setSingleLine(true);price.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        TextView price=ui.text(requestId.isEmpty()?tutor.rateLabel():Tutor.money(requestFee)+" / buổi",15,Ui.INK,true);price.setSingleLine(true);price.setEllipsize(android.text.TextUtils.TruncateAt.END);
         price.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);ui.weight(meta,price);
         ui.add(info,meta);ui.weight(summary,info);ui.add(body,summary);ui.space(body,10);
         LinearLayout trial=ui.row();trial.setGravity(Gravity.CENTER_VERTICAL);trial.setPadding(ui.dp(14),ui.dp(12),ui.dp(10),ui.dp(12));ui.fieldSurface(trial,Ui.PALE,0);
         LinearLayout trialText=ui.column();ui.add(trialText,ui.text("Muốn học thử trước?",17,Ui.BLUE,true));ui.space(trialText,2);
         ui.add(trialText,ui.text("Đặt buổi học thử 30 phút",15,Ui.INK,false));ui.weight(trial,trialText);
         trial.addView(ui.icon(R.drawable.ic_right,22,Ui.BLUE));trial.setContentDescription("Muốn học thử trước? Đặt buổi học thử 30 phút");
-        ui.clickable(trial,()->classroom.show("trial"));ui.add(body,trial);ui.space(body,16);
+        ui.clickable(trial,()->classroom.show("trial"));if(requestId.isEmpty())ui.add(body,trial);
+        else ui.add(body,ui.text("Lịch mong muốn: "+requestedSchedule+"\nChọn lịch buổi đầu để gia sư xác nhận và soạn hợp đồng.",14,Ui.INK,false));
+        ui.space(body,16);
         ui.section(body,"Hình thức học",18);ui.space(body,8);modes=ui.row();ui.add(body,modes);
         addressBox=ui.column();ui.space(addressBox,10);address=ui.input("Địa chỉ học tại nhà");address.setText(savedAddress);
         address.setContentDescription("Địa chỉ học tại nhà");address.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_POSTAL_ADDRESS);
@@ -100,6 +108,18 @@ public final class BookingFragment extends ScreenFragment {
     private com.example.tmdt.LearnerState learners(){return ((com.example.tmdt.MainActivity)requireActivity()).exchange.learners;}
     @Override public void onViewCreated(@androidx.annotation.NonNull View view,@androidx.annotation.Nullable Bundle state){
         super.onViewCreated(view,state);
+        if(!requestId.isEmpty()){
+            requestManager().changes().observe(getViewLifecycleOwner(),ignored->{
+                if(requestManager().consumeBookedRequest(requestId)){
+                    submitted=false;
+                    classroom.scheduleTab=1;classroom.show("schedule");
+                    classroom.notice("Đã gửi lịch học. Gia sư sẽ xác nhận và gửi hợp đồng.");
+                    return;
+                }
+                String error=requestManager().error();
+                if(!error.isEmpty() && submitted){submitted=false;classroom.dialog("Chưa gửi được lịch học",error);}
+            });
+        }
         learners().changes().observe(getViewLifecycleOwner(),ignored->refresh());learners().start();
     }
     private void setMode(String value){mode=value;renderModes();}
@@ -127,7 +147,8 @@ public final class BookingFragment extends ScreenFragment {
         },selectedDate.getYear(),selectedDate.getMonthValue()-1,selectedDate.getDayOfMonth());
         dialog.getDatePicker().setMinDate(System.currentTimeMillis()-1000);dialog.show();
     }
-    private void updatePrice(){String price=Tutor.money(tutor.price(minutes));subtotal.setText(price);total.setText(price);}
+    private void updatePrice(){String price=Tutor.money(fee());subtotal.setText(price);total.setText(price);}
+    private boolean submitted;
     private void submit() {
         if(!selectedDate.atTime(hour,minute).isAfter(LocalDateTime.now())) {
             classroom.dialog("Chọn thời gian khác","Thời gian học cần ở trong tương lai.");return;
@@ -142,14 +163,20 @@ public final class BookingFragment extends ScreenFragment {
         com.example.tmdt.LearnerState.Learner learner=learners().learner(learnerId);
         String summary="Gia sư: "+tutor.name+(learner==null?"":"\nNgười học: "+learner.name)+"\nMôn học: "+tutor.course+"\nNgày học: "+selectedDate.format(com.example.tmdt.Lesson.DATE)
                 +"\nThời gian: "+com.example.tmdt.Lesson.range(hour,minute,minutes)+" ("+minutes+" phút)\nHình thức: "+mode
-                +(location.isEmpty()?"":"\nĐịa chỉ: "+location)+"\nHọc phí buổi này: "+Tutor.money(tutor.price(minutes))
+                +(location.isEmpty()?"":"\nĐịa chỉ: "+location)+"\nHọc phí buổi này: "+Tutor.money(fee())
                 +"\n\nSau khi gia sư chấp nhận, gia sư sẽ gửi hợp đồng dạy (số buổi, học phí, điều khoản). Bạn xem và xác nhận ở Lịch học → Chi tiết buổi học hoặc Cá nhân → Hợp đồng của tôi.";
+        if (!requestId.isEmpty()) summary += "\n\nXác nhận sẽ chọn gia sư này, đóng tin và gửi lịch buổi đầu.";
         classroom.ui.dialog().setTitle("Xác nhận đăng ký học").setMessage(summary)
                 .setNegativeButton("Xem lại",null)
                 .setPositiveButton("Xác nhận đăng ký",(d,w)->{
-                    com.example.tmdt.Lesson lesson=classroom.request(tutor,tutor.course,selectedDate,hour,minute,minutes,mode,objective,location,false,tutor.price(minutes));
+                    com.example.tmdt.Lesson lesson=classroom.request(tutor,tutor.course.substring(0,Math.min(100,tutor.course.length())),selectedDate,hour,minute,minutes,mode,objective,location,false,fee());
                     if(learner!=null){lesson.learnerId=learner.id;lesson.learnerName=learner.name;}
-                    classroom.saveRequest(lesson);
+                    if(requestId.isEmpty()){classroom.saveRequest(lesson);return;}
+                    String conflict=classroom.store.conflict(tutor.id,classroom.me(),lesson.date,hour,minute,minutes,"");
+                    if(conflict!=null){classroom.dialog("Trùng lịch học",conflict);return;}
+                    com.example.tmdt.TutorRequestManager manager=requestManager();
+                    submitted=true;
+                    manager.selectApplicant(requestId,lesson);
                 }).show();
     }
     /** Keeps the draft when the trial screen replaces this one or the classroom is recreated. */
@@ -158,6 +185,8 @@ public final class BookingFragment extends ScreenFragment {
         if(tutor!=null){Bundle state=new Bundle();saveState(state);classroom.bookingDraft=state;}
     }
     private void saveState(Bundle state) {
+        state.putString("request_id",requestId);state.putInt("request_fee",requestFee);
+        state.putString("request_schedule",requestedSchedule);
         state.putString("date",selectedDate.toString());
         state.putInt("hour",hour);state.putInt("minute",minute);state.putInt("minutes",minutes);state.putString("mode",mode);
         state.putString("goal",goal==null?savedGoal:goal.getText().toString());

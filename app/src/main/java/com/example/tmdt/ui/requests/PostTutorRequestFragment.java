@@ -34,7 +34,12 @@ public final class PostTutorRequestFragment extends Fragment {
         catalog = new ViewModelProvider(requireActivity()).get(CatalogState.class);
         binding.toolbar.setNavigationOnClickListener(v -> host().back());
         input(binding.requestTitle, "title"); input(binding.requestBudget, "budget");
-        input(binding.requestSchedule, "schedule"); input(binding.requestDescription, "description");
+        input(binding.requestSchedule, "schedule");
+        binding.requestSchedule.setOnClickListener(v -> {
+            host().hideKeyboard();
+            RequestSchedulePicker.show(binding.requestSchedule);
+        });
+        input(binding.requestDescription, "description");
         binding.requestSubject.setText(state.draft("subject_name"));
         binding.requestLevel.setText(state.draft("level").isEmpty() ? "" : CatalogState.level(state.draft("level")));
         binding.requestSubject.setOnClickListener(v -> chooseSubject());

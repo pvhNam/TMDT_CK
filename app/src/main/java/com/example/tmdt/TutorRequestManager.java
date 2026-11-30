@@ -249,7 +249,14 @@ public final class TutorRequestManager extends ViewModel {
     public void consumeEditSaved() { saved.remove(PREFIX + "edit_saved_id"); }
 
     /** UC15 chooses exactly one application and closes the request in the same transaction. */
-    public void selectApplicant(String id,String tutorId){
+    public boolean consumeBookedRequest(String id) {
+        if (!id.equals(savedText("booked_request"))) return false;
+        saved.remove(PREFIX+"booked_request");
+        return true;
+    }
+
+    public void selectApplicant(String id, Lesson lesson){
+        String tutorId = lesson.tutorId;
         bindOwner();if(busy)return;
         final String actor=owner();
         if(actor.isEmpty()||!validId(id)||!validId(tutorId)){actionError="Hồ sơ ứng tuyển không hợp lệ.";changed();return;}
@@ -261,18 +268,28 @@ public final class TutorRequestManager extends ViewModel {
             DocumentSnapshot application=tx.get(child);
             DocumentSnapshot user=tx.get(db.collection("users").document(actor));
             requireOwner(request,user,actor);
-            if(tutorId.equals(request.get("selected_tutor_id"))&&"ACCEPTED".equals(application.get("trang_thai")))return null;
-            if(request.contains("selected_tutor_id"))throw new RequestFailure("Tin đã chọn một gia sư khác. Vui lòng tải lại danh sách.");
+            boolean alreadySelected=tutorId.equals(request.get("selected_tutor_id"))&&"ACCEPTED".equals(application.get("trang_thai"));
+            if (!actor.equals(lesson.studentId) || !lesson.start().isAfter(java.time.LocalDateTime.now())
+                    || !Objects.equals(request.getLong("ngan_sach"), (long)lesson.price))
+                throw new RequestFailure("Thời gian hoặc học phí đã thay đổi. Vui lòng kiểm tra lại tin và lịch học.");
+            if(!alreadySelected && request.contains("selected_tutor_id"))throw new RequestFailure("Tin đã chọn một gia sư khác. Vui lòng tải lại danh sách.");
             if(!"OPEN".equals(request.get("trang_thai"))&&!"CLOSED".equals(request.get("trang_thai")))throw new RequestFailure("Tin đăng không còn khả dụng.");
-            if(!application.exists()||!tutorId.equals(application.get("tutor_id"))||!"PENDING".equals(application.get("trang_thai")))
+            if(!application.exists()||!tutorId.equals(application.get("tutor_id"))||(!alreadySelected && !"PENDING".equals(application.get("trang_thai"))))
                 throw new RequestFailure("Hồ sơ không còn ở trạng thái chờ chọn.");
             Map<String,Object> selected=new HashMap<>();selected.put("trang_thai","CLOSED");selected.put("selected_tutor_id",tutorId);
             selected.put("selected_at",FieldValue.serverTimestamp());selected.put("updated_at",FieldValue.serverTimestamp());
-            tx.update(parent,selected);
-            tx.update(child,"trang_thai","ACCEPTED","updated_at",FieldValue.serverTimestamp());return null;
+            if (!alreadySelected) {
+                tx.update(parent,selected);
+                tx.update(child,"trang_thai","ACCEPTED","updated_at",FieldValue.serverTimestamp());
+            }
+            Map<String,Object> fields=lesson.toMap();
+            fields.put("created_at",FieldValue.serverTimestamp());
+            fields.put("updated_at",FieldValue.serverTimestamp());
+            tx.set(db.collection("lessons").document(Lesson.requestLessonId(id)),fields);
+            return null;
         }).addOnCompleteListener(task->{
             if(token!=generation||!actor.equals(owner()))return;busy=false;
-            if(task.isSuccessful())notice="Đã chọn gia sư. Tin đã đóng và ngừng nhận ứng tuyển mới.";
+            if(task.isSuccessful()){notice="Đã chọn gia sư và gửi lịch học để gia sư xác nhận.";saved.set(PREFIX+"booked_request",id);}
             else actionError=message(task.getException(),"Chưa chọn được hồ sơ. Kiểm tra kết nối và trạng thái gia sư rồi thử lại.");
             changed();
         });

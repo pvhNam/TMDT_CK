@@ -36,6 +36,8 @@ public final class Lesson {
         this.trial=trial; this.price=price; this.status=status;
     }
 
+    public static String requestLessonId(String requestId) { return "request_" + requestId; }
+    public static boolean fromTutorRequest(String lessonId) { return lessonId != null && lessonId.startsWith("request_"); }
     public boolean pending() { return PENDING.equals(status); }
     public boolean confirmed() { return CONFIRMED.equals(status); }
     public boolean active() { return pending() || confirmed(); }

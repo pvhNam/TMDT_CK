@@ -9,7 +9,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.DialogFragment;
 import androidx.lifecycle.ViewModelProvider;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.example.tmdt.CatalogState;
 import com.example.tmdt.R;
 import com.example.tmdt.TutorApplication;
@@ -39,14 +38,30 @@ public final class ApplicantProfileDialog extends DialogFragment {
         manager.watchApplicants(requestId);profiles.watch(tutorId);
         binding.closeApplicantProfile.setOnClickListener(v->dismiss());
         binding.retryApplicantProfile.setOnClickListener(v->{profiles.retry();manager.retry();manager.watchApplicants(requestId);});
-        binding.chooseApplicant.setOnClickListener(v->new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.applicant_choose_title).setMessage(R.string.applicant_choose_caption)
-                .setNegativeButton(R.string.applicant_cancel,null)
-                .setPositiveButton(R.string.applicant_choose,(dialog,which)->manager.selectApplicant(requestId,tutorId)).show());
+        binding.chooseApplicant.setOnClickListener(v -> continueBooking());
         manager.changes().observe(getViewLifecycleOwner(),ignored->render());
         profiles.changes().observe(getViewLifecycleOwner(),ignored->render());
         catalog.changes().observe(getViewLifecycleOwner(),ignored->render());
     }
+    private void continueBooking() {
+        TutorRequestRecord request = manager.request(requestId);
+        TutorApplicantProfileState.Profile profile = profiles.profile();
+        if (request == null || profile == null) return;
+        com.example.tmdt.MainActivity host = (com.example.tmdt.MainActivity) requireActivity();
+        com.example.tmdt.Lesson existing = host.classroom.store.lesson(com.example.tmdt.Lesson.requestLessonId(requestId));
+        if (existing != null && tutorId.equals(existing.tutorId) && existing.studentId.equals(request.studentId)) {
+            dismiss();
+            host.classroom.openLesson(existing);
+            return;
+        }
+        Bundle draft = RequestSchedulePicker.bookingDraft(request, getResources().getStringArray(R.array.request_weekdays));
+        if ("TAI_NHA".equals(profile.mode)) draft.putString("mode", "Tại nhà");
+        com.example.tmdt.Tutor tutor = com.example.tmdt.Tutor.fromCatalog(tutorId, profile.name,
+                request.subjectName, CatalogState.level(request.level), request.budget);
+        dismiss();
+        host.classroom.openBooking(tutor, draft);
+    }
+
     @Override public void onStart(){super.onStart();Window window=requireDialog().getWindow();if(window!=null){
         int margin=Math.round(32*getResources().getDisplayMetrics().density);
         window.setLayout(getResources().getDisplayMetrics().widthPixels-margin,Math.round(getResources().getDisplayMetrics().heightPixels*0.85f));
@@ -77,10 +92,10 @@ public final class ApplicantProfileDialog extends DialogFragment {
         binding.applicantProfileError.setText(error);binding.applicantProfileError.setVisibility(error.isEmpty()?View.GONE:View.VISIBLE);
         binding.retryApplicantProfile.setVisibility(!error.isEmpty()||!profiles.offeringError().isEmpty()?View.VISIBLE:View.GONE);
         binding.applicantProfileProgress.setVisibility(manager.busy()||manager.applicantsLoading()||profiles.loading()?View.VISIBLE:View.GONE);
-        binding.chooseApplicant.setEnabled(accessible&&profile!=null&&request.selectedTutorId.isEmpty()
-                &&("OPEN".equals(request.status)||"CLOSED".equals(request.status))&&"PENDING".equals(application.status)
+        binding.chooseApplicant.setEnabled(accessible&&profile!=null&&(selected||request.selectedTutorId.isEmpty())
+                &&("OPEN".equals(request.status)||"CLOSED".equals(request.status))&&(selected||"PENDING".equals(application.status))
                 &&!manager.busy()&&!manager.offline()&&!manager.applicantsOffline());
-        binding.chooseApplicant.setText(selected?R.string.application_selected:R.string.applicant_choose);
+        binding.chooseApplicant.setText(selected?"Xem lịch học đã chọn":"Chọn gia sư và đặt lịch");
         binding.closeApplicantProfile.setEnabled(!manager.busy());setCancelable(!manager.busy());
     }
     @Override public void onDestroyView(){super.onDestroyView();binding=null;}

@@ -321,7 +321,10 @@ public final class Classroom {
         show("tutor_profile");
     }
     public void openBooking(Tutor tutor){
-        tutorKey=tutor.key;bookingDraft=null;
+        openBooking(tutor,null);
+    }
+    public void openBooking(Tutor tutor,Bundle draft){
+        tutorKey=tutor.key;bookingDraft=draft;
         if(!"booking".equals(host.screen)&&!"trial".equals(host.screen))bookingOrigin=host.screen;
         show("booking");
     }
@@ -371,8 +374,13 @@ public final class Classroom {
         }
         return count;
     }
+    public boolean lessonPaid(Lesson lesson){
+        if (!Lesson.fromTutorRequest(lesson.id)) return host.payments.paid("LESSON",lesson.id);
+        Contract contract=host.exchange.contractFor(lesson);
+        return contract!=null && host.payments.paid("CONTRACT",contract.id);
+    }
     public void openRoom(Lesson lesson){
-        if(!host.payments.paid("LESSON",lesson.id)){host.openPayment("LESSON",lesson.id);return;}
+        if(!lessonPaid(lesson)){host.openPayment("LESSON",lesson.id);return;}
         if(!lesson.roomOpen()){dialog("Phòng học trực tuyến","Phòng học mở trước giờ bắt đầu 10 phút và đóng khi buổi học kết thúc.");return;}
         openUrl(lesson.roomUrl());
     }

@@ -1,0 +1,13 @@
+<resources>
+    <string name="tutor_filter_title">Bộ lọc gia sư</string>
+    <string name="tutor_filter_active">Bộ lọc gia sư đang áp dụng</string>
+    <string name="tutor_filter_price">Học phí mỗi buổi (đồng)</string>
+    <string name="tutor_filter_min">Từ</string>
+    <string name="tutor_filter_max">Đến</string>
+    <string name="tutor_filter_mode">Hình thức dạy</string>
+    <string name="tutor_filter_level">Cấp học</string>
+    <string name="tutor_filter_any">Tất cả</string>
+    <string name="tutor_filter_apply">Áp dụng</string>
+    <string name="tutor_filter_reset">Xóa bộ lọc</string>
+    <string name="tutor_filter_error">Mức tối đa phải lớn hơn hoặc bằng mức tối thiểu.</string>
+</resources>

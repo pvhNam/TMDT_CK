@@ -82,6 +82,7 @@ final class SandboxPaymentApi {
         check(!name.isEmpty(),"Loại thanh toán chưa hợp lệ.");Map<String,Object> d=must(tx.get(db.collection(name).document(id)));
         String title,studentName,tutorName;long amount,count,end;Map<String,Object> group=null;
         if(type.equals("LESSON")){
+            check(!Lesson.fromTutorRequest(id),"Buổi học từ tin tìm gia sư được thanh toán theo hợp đồng.");
             check("CONFIRMED".equals(d.get("trang_thai"))&&!Boolean.TRUE.equals(d.get("da_hoan_thanh")),"Buổi học chưa được chấp nhận hoặc đã hoàn thành.");
             title=text(d,"tieu_de");studentName=text(d,"ten_hoc_vien");tutorName=text(d,"ten_gia_su");amount=num(d,"hoc_phi");count=1;end=millis(d.get("bat_dau"))+num(d,"thoi_luong")*60000;
         }else if(type.equals("CONTRACT")){

@@ -78,6 +78,29 @@
                 app:iconPadding="0dp"
                 app:iconGravity="textStart"
                 app:rippleColor="@color/theme_fill_dcebff" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/filter_button"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="8dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="13dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:contentDescription="@string/tutor_filter_title"
+                android:tooltipText="@string/tutor_filter_title"
+                app:backgroundTint="@color/theme_fill_f5f8ff"
+                app:cornerRadius="18dp"
+                app:strokeColor="@color/theme_border_e1eafa"
+                app:strokeWidth="1dp"
+                app:icon="@drawable/ic_tutor_filter"
+                app:iconSize="26dp"
+                app:iconTint="?attr/colorPrimary"
+                app:iconPadding="0dp"
+                app:iconGravity="textStart"
+                app:rippleColor="@color/theme_fill_dcebff" />
         </LinearLayout>
         <HorizontalScrollView
             android:layout_width="match_parent"

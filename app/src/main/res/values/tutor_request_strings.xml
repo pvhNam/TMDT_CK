@@ -12,7 +12,7 @@
     <string name="request_budget">Ngân sách (đồng/buổi) *</string>
     <string name="request_budget_hint">Ví dụ: 150000</string>
     <string name="request_schedule">Lịch học mong muốn *</string>
-    <string name="request_schedule_hint">Ví dụ: Thứ 2, 4, 6 từ 19:00–20:30</string>
+    <string name="request_schedule_hint">Chọn ngày và giờ học</string>
     <string name="request_description">Mô tả nhu cầu *</string>
     <string name="request_description_hint">Mục tiêu học, kiến thức cần hỗ trợ, hình thức học và yêu cầu với gia sư…</string>
     <string name="request_required">Vui lòng nhập hoặc chọn thông tin này.</string>
@@ -24,4 +24,16 @@
     <string name="request_success_caption">Tin tìm gia sư của bạn đã được lưu và đang mở.</string>
     <string name="request_new">Đăng tin khác</string>
     <string name="request_home">Về trang chủ</string>
+    <string-array name="request_weekdays">
+        <item>Thứ 2</item><item>Thứ 3</item><item>Thứ 4</item><item>Thứ 5</item>
+        <item>Thứ 6</item><item>Thứ 7</item><item>Chủ nhật</item>
+    </string-array>
+    <string name="request_pick_days">Chọn một ngày học trong tuần</string>
+    <string name="request_pick_start">Chọn giờ bắt đầu</string>
+    <string name="request_pick_end">Chọn giờ kết thúc</string>
+    <string name="request_invalid_end">Giờ kết thúc phải sau giờ bắt đầu.</string>
+    <string name="request_schedule_sheet">Chọn lịch học</string>
+    <string name="request_schedule_day_label">Ngày trong tuần</string>
+    <string name="request_schedule_hours">Khung giờ học</string>
+    <string name="request_schedule_save">Lưu lịch học</string>
 </resources>

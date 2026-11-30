@@ -648,7 +648,15 @@ public class MainActivity extends AppCompatActivity {
         Lesson lesson="LESSON".equals(type)?classroom.store.lesson(sourceId):null;
         openPayment(type,sourceId,lesson==null?payments.owner:lesson.studentId);
     }
-    public void openPayment(String type,String sourceId,String studentId){hideKeyboard();payments.open(type,sourceId,screen,studentId);}
+    public void openPayment(String type,String sourceId,String studentId){
+        hideKeyboard();
+        if ("LESSON".equals(type) && Lesson.fromTutorRequest(sourceId)) {
+            Lesson lesson=classroom.store.lesson(sourceId);
+            if (lesson!=null) exchange.openLessonContract(lesson);
+            return;
+        }
+        payments.open(type,sourceId,screen,studentId);
+    }
     @Override protected void onSaveInstanceState(Bundle out){
         super.onSaveInstanceState(out);
         out.putString("screen",screen);
