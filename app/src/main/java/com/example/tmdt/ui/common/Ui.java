@@ -142,9 +142,12 @@ public final class Ui {
     }
 
     public LinearLayout option(String label, int icon, boolean selected, Runnable action) {
+        return option(label, icon(icon,25,selected?BLUE:INK), selected, action);
+    }
+    public LinearLayout option(String label, ImageView icon, boolean selected, Runnable action) {
         LinearLayout view = row(); view.setPadding(dp(16),0,dp(8),0); view.setMinimumHeight(dp(47));
         fieldSurface(view,selected?PALE:WHITE,selected?BLUE:BORDER);
-        view.addView(icon(icon,25,selected?BLUE:INK)); gap(view,11);
+        view.addView(icon); gap(view,11);
         TextView text = text(label,16,selected?BLUE:INK,false); text.setMaxLines(1); weight(view,text);
         view.setSelected(selected); view.setContentDescription(label+(selected?", đã chọn":""));
         clickable(view,action); return view;
@@ -228,8 +231,11 @@ public final class Ui {
 
     /** Ô nhập acting as a picker: optional icon, value and the down chevron. */
     public LinearLayout picker(int icon, TextView value, Runnable click) {
+        return picker(icon==0?null:icon(icon,22,INK), value, click);
+    }
+    public LinearLayout picker(ImageView icon, TextView value, Runnable click) {
         LinearLayout box = row(); box.setPadding(dp(12),0,dp(12),0); box.setMinimumHeight(dp(40)); fieldSurface(box,0xFFF8FAFF,BORDER);
-        if (icon != 0) { box.addView(icon(icon,22,INK)); gap(box,10); }
+        if (icon != null) { box.addView(icon); gap(box,10); }
         weight(box,value); box.addView(icon(R.drawable.ic_down,18,INK));
         clickable(box,click); return box;
     }

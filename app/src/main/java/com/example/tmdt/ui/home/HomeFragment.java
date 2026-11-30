@@ -232,7 +232,7 @@ public final class HomeFragment extends Fragment {
         item.name.setText(teacher.name);item.avatar.bind(teacher.id,teacher.name);
         item.subject.setText(getString(R.string.subject_level,catalog.subjects().get(selected.subjectId),CatalogState.level(selected.level)));
         item.mode.setText(CatalogState.mode(teacher.mode));
-        item.modeIcon.setImageResource("TAI_NHA".equals(teacher.mode)?R.drawable.ic_home_soft:R.drawable.ic_video);
+        item.modeIcon.setImageResource("TAI_NHA".equals(teacher.mode)?R.drawable.ic_registration_location:R.drawable.ic_registration_mode);
         item.price.setText(getString(R.string.price_from,CatalogState.money(selected.price)));
         item.getRoot().setOnClickListener(v->host().classroom.openTutor(teacher.id,teacher.name,"home"));
         item.getRoot().setOnLongClickListener(v->{

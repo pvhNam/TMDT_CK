@@ -31,7 +31,7 @@ public final class TutorDetailsDialog extends DialogFragment {
         binding.experience.setText(getString(R.string.tutor_years,teacher.experience));
         binding.experienceRow.setVisibility(teacher.experience>0?View.VISIBLE:View.GONE);
         binding.mode.setText(CatalogState.mode(teacher.mode));
-        binding.modeIcon.setImageResource("TAI_NHA".equals(teacher.mode)?R.drawable.ic_home_soft:R.drawable.ic_video);
+        binding.modeIcon.setImageResource("TAI_NHA".equals(teacher.mode)?R.drawable.ic_registration_location:R.drawable.ic_registration_mode);
         binding.region.setText(teacher.region.trim());binding.regionRow.setVisibility(teacher.region.trim().isEmpty()?View.GONE:View.VISIBLE);
         String education=join(teacher.education,teacher.school);
         binding.education.setText(education);binding.educationRow.setVisibility(education.isEmpty()?View.GONE:View.VISIBLE);

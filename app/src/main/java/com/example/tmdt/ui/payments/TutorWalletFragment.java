@@ -34,7 +34,7 @@ public final class TutorWalletFragment extends PaymentScreen {
         },ui.dp(12));
         rows.add("salary",true,()->{
             LinearLayout card=ui.row();ui.pad(card,14,12);ui.surface(card,Ui.WHITE,16,Ui.BORDER);
-            card.addView(ui.icon(R.drawable.ic_calendar,22,Ui.BLUE));ui.gap(card,12);
+            card.addView(ui.art(R.drawable.ic_registration_calendar,22,22));ui.gap(card,12);
             ui.weight(card,ui.text("Xem bảng lương tháng",14,Ui.INK,true));
             card.addView(ui.icon(R.drawable.ic_right,18,Ui.MUTED));
             ui.clickable(card,()->TutorFinanceFragment.openTab(this,1,"tutor_income"));return card;
@@ -56,7 +56,7 @@ public final class TutorWalletFragment extends PaymentScreen {
     private View balanceCard(PaymentState.Row wallet,String balanceStatus){
         LinearLayout card=ui.card(),top=ui.row();
         ui.cardSurface(card,Ui.PALE,Ui.BORDER);
-        top.addView(ui.icon(R.drawable.ic_wallet,24,Ui.BLUE));ui.gap(top,10);
+        top.addView(ui.art(R.drawable.ic_registration_fee,24,24));ui.gap(top,10);
         ui.weight(top,ui.text("Số dư khả dụng",15,Ui.INK,true));ui.add(card,top);ui.space(card,12);
         long available=TutorWallet.available(wallet);
         if(!balanceStatus.isEmpty()){

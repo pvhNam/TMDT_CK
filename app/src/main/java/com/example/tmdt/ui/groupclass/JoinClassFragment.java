@@ -47,14 +47,15 @@ public final class JoinClassFragment extends ScreenFragment {
         ui.add(info,teacher); ui.weight(card,info); ui.add(body,card); ui.space(body,11);
 
         LinearLayout table = ui.table();
-        ui.tableRow(table,R.drawable.ic_calendar,"Khai giảng",item.startLabel());
-        ui.tableRow(table,R.drawable.ic_calendar,"Lịch học",item.scheduleLabel());
-        ui.tableRow(table,R.drawable.ic_file,"Số buổi học",item.sessions+" buổi");
-        ui.tableRow(table,R.drawable.ic_laptop,"Hình thức",item.mode);
-        if (!item.address.isEmpty()) ui.tableRow(table,R.drawable.ic_pin,"Địa điểm",item.address);
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_calendar,21,21),"Khai giảng",item.startLabel());
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_calendar,21,21),"Lịch học",item.scheduleLabel());
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_sessions,21,21),"Số buổi học",item.sessions+" buổi");
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_mode,21,21),"Hình thức",item.mode);
+        if (!item.address.isEmpty()) ui.tableRow(table,ui.art(R.drawable.ic_registration_location,21,21),"Địa điểm",item.address);
         ui.add(body,table); ui.space(body,6);
         LinearLayout seats = ui.row(); seats.setPadding(ui.dp(15),0,0,0);
-        seats.addView(ui.text("♟  Đã có "+item.members.size()+"/"+item.capacity+" học viên · "+(item.full()?"Đã đủ chỗ":"Còn "+item.seatsLeft()+" chỗ"),17,Ui.INK,false));
+        seats.addView(ui.art(R.drawable.ic_registration_capacity,18,18)); ui.gap(seats,8);
+        ui.weight(seats,ui.text("Đã có "+item.members.size()+"/"+item.capacity+" học viên · "+(item.full()?"Đã đủ chỗ":"Còn "+item.seatsLeft()+" chỗ"),17,Ui.INK,false));
         ui.add(body,seats); ui.space(body,14);
         if (!item.description.isEmpty()) { ui.add(body,ui.text(item.description,15,Ui.MUTED,false)); ui.space(body,12); }
 
@@ -75,7 +76,7 @@ public final class JoinClassFragment extends ScreenFragment {
         }
         ui.section(body,"Học phí",18); ui.space(body,8);
         LinearLayout price = ui.row(); price.setPadding(ui.dp(15),ui.dp(10),ui.dp(15),ui.dp(10)); ui.cardSurface(price,Ui.PALE,0);
-        price.addView(ui.icon(R.drawable.ic_coin,22,Ui.INK)); ui.gap(price,17); price.addView(ui.text(item.priceLabel(),22,Ui.INK,true));
+        price.addView(ui.art(R.drawable.ic_registration_fee,22,22)); ui.gap(price,17); price.addView(ui.text(item.priceLabel(),22,Ui.INK,true));
         ui.add(body,price); ui.space(body,20);
 
         if (mine) {

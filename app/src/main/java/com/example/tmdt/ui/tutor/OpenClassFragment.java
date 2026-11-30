@@ -107,13 +107,13 @@ public final class OpenClassFragment extends ScreenFragment {
         startHint = ui.text("",13,Ui.MUTED,false); ui.add(schedule,startHint);
         if (locked) {
             schedule.setVisibility(View.GONE);
-            ui.add(plan,ui.fact(R.drawable.ic_calendar,editing.scheduleLabel(),18,15,Ui.INK,false));
+            ui.add(plan,ui.fact(ui.art(R.drawable.ic_registration_calendar,18,18),editing.scheduleLabel(),15,Ui.INK,false));
             ui.add(plan,ui.fact(R.drawable.ic_file,"Khai giảng "+editing.startLabel()+" · "+editing.sessions+" buổi",18,15,Ui.INK,false));
         }
 
         LinearLayout fee = group(body,"Học phí");
         LinearLayout priceBox = ui.row(); priceBox.setPadding(ui.dp(12),0,ui.dp(12),0); priceBox.setMinimumHeight(ui.dp(46)); ui.fieldSurface(priceBox,0xFFF8FAFF,Ui.BORDER);
-        priceBox.addView(ui.icon(R.drawable.ic_coin,22,Ui.INK)); ui.gap(priceBox,10);
+        priceBox.addView(ui.art(R.drawable.ic_registration_fee,22,22)); ui.gap(priceBox,10);
         price = ui.entry("300000",false); price.setBackgroundColor(android.graphics.Color.TRANSPARENT); price.setPadding(0,0,0,0);
         price.setInputType(InputType.TYPE_CLASS_NUMBER); price.setFilters(new InputFilter[]{new InputFilter.LengthFilter(8)});
         price.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
@@ -155,8 +155,8 @@ public final class OpenClassFragment extends ScreenFragment {
     private void render() {
         subjectValue.setText(subject);
         modes.removeAllViews();
-        ui.weight(modes,ui.option(MODES[0],R.drawable.ic_laptop,mode.equals(MODES[0]),()->{mode=MODES[0];render();})); ui.gap(modes,10);
-        ui.weight(modes,ui.option(MODES[1],R.drawable.ic_home_soft,mode.equals(MODES[1]),()->{mode=MODES[1];render();}));
+        ui.weight(modes,ui.option(MODES[0],ui.art(R.drawable.ic_registration_mode,25,25),mode.equals(MODES[0]),()->{mode=MODES[0];render();})); ui.gap(modes,10);
+        ui.weight(modes,ui.option(MODES[1],ui.art(R.drawable.ic_registration_location,25,25),mode.equals(MODES[1]),()->{mode=MODES[1];render();}));
         com.example.tmdt.ui.common.Motion.change((android.view.ViewGroup)addressField.getParent());
         addressField.setVisibility(mode.equals("Tại nhà")?View.VISIBLE:View.GONE);
         capacityValue.setText(String.valueOf(capacity)); sessionsValue.setText(String.valueOf(sessions));

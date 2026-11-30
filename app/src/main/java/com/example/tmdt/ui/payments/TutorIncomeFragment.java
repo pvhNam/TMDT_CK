@@ -219,7 +219,7 @@ public final class TutorIncomeFragment extends PaymentScreen {
         },ui.dp(12));
         rows.add("bank",true,()->{
             LinearLayout card=ui.row();ui.pad(card,14,8);ui.surface(card,Ui.WHITE,16,Ui.BORDER);
-            card.addView(ui.icon(R.drawable.ic_wallet,22,Ui.BLUE));ui.gap(card,12);
+            card.addView(ui.art(R.drawable.ic_registration_fee,22,22));ui.gap(card,12);
             TextView label=ui.text("Ví nhận lương",14,Ui.INK,true);label.setMinHeight(ui.dp(40));label.setGravity(Gravity.CENTER_VERTICAL);
             ui.weight(card,label);card.addView(ui.icon(R.drawable.ic_right,18,Ui.MUTED));
             ui.clickable(card,()->TutorFinanceFragment.openTab(this,0,"tutor_wallet"));return card;

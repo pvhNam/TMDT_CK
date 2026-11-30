@@ -113,7 +113,7 @@ public final class AdminStatsFragment extends ManageScreen {
         LinearLayout box = ui.column();
         ui.label(box, label);
         TextView text = ui.value(value.format(ManageScreen.DATE));
-        box.addView(ui.picker(R.drawable.ic_calendar, text, () -> new DatePickerDialog(requireContext(),
+        box.addView(ui.picker(ui.art(R.drawable.ic_registration_calendar,22,22), text, () -> new DatePickerDialog(requireContext(),
                 R.style.ThemeOverlay_TMDT_Classroom_DatePicker, (v, y, m, d) -> picked.accept(LocalDate.of(y, m + 1, d)),
                 value.getYear(), value.getMonthValue() - 1, value.getDayOfMonth()).show()), ui.lp(-1, -2));
         return box;

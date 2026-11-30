@@ -41,6 +41,10 @@ public final class ContractFragment extends Fragment {
         exchange = ((MainActivity) requireActivity()).exchange;
         contracts = exchange.contracts;
         ExUi.header(binding.header, getString(R.string.ex_contract_title), null, exchange::back);
+        ExUi.detailIcon(binding.sessionsView, R.drawable.ic_registration_sessions);
+        ExUi.detailIcon(binding.scheduleView, R.drawable.ic_registration_calendar);
+        ExUi.detailIcon(binding.startView, R.drawable.ic_registration_calendar);
+        ExUi.detailIcon(binding.modeView, R.drawable.ic_registration_mode);
         bindEditor();
         binding.termsRow.setOnClickListener(v -> showTerms());
         binding.agree.setOnCheckedChangeListener((b, checked) -> render());

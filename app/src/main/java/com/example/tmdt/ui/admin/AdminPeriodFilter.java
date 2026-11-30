@@ -25,7 +25,7 @@ public final class AdminPeriodFilter {
     public static View create(Ui ui,ReportPeriod period,Consumer<ReportPeriod> select){
         LinearLayout card=ui.card();ui.pad(card,14,12);
         ui.add(card,ui.text("Thời gian báo cáo",12,Ui.MUTED,false));ui.space(card,6);
-        LinearLayout range=ui.row();range.setMinimumHeight(ui.dp(44));range.addView(ui.icon(R.drawable.ic_calendar,20,Ui.BLUE));ui.gap(range,10);
+        LinearLayout range=ui.row();range.setMinimumHeight(ui.dp(44));range.addView(ui.art(R.drawable.ic_registration_calendar,20,20));ui.gap(range,10);
         ui.weight(range,ui.text(period.label(),14,Ui.INK,true));ui.gap(range,8);range.addView(ui.icon(R.drawable.ic_down,18,Ui.MUTED));
         range.setContentDescription("Chọn thời gian báo cáo, "+period.label());ui.clickable(range,()->show(ui,period,select));ui.add(card,range);ui.space(card,8);
         YearMonth current=ReportPeriod.currentMonth();
@@ -89,7 +89,7 @@ public final class AdminPeriodFilter {
 
     private static View field(Ui ui,String label,String value,Runnable click){
         LinearLayout field=ui.column();ui.add(field,ui.text(label,12,Ui.MUTED,false));ui.space(field,6);
-        TextView text=ui.text(value,14,Ui.INK,true);ui.add(field,ui.picker(R.drawable.ic_calendar,text,click));return field;
+        TextView text=ui.text(value,14,Ui.INK,true);ui.add(field,ui.picker(ui.art(R.drawable.ic_registration_calendar,22,22),text,click));return field;
     }
     private static void day(Ui ui,LocalDate value,Consumer<LocalDate> select){
         DatePickerDialog picker=new DatePickerDialog(ui.context,(view,year,month,day)->select.accept(LocalDate.of(year,month+1,day)),value.getYear(),value.getMonthValue()-1,value.getDayOfMonth());

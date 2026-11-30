@@ -22,7 +22,7 @@ public final class WithdrawalDetailFragment extends PaymentScreen {
         boolean pending="PENDING".equals(row.text("status")),processing="PROCESSING".equals(row.text("status")),paid="PAID".equals(row.text("status"));
         rows.add("summary",row,()->{
             LinearLayout card=ui.card();ui.cardSurface(card,Ui.PALE,Ui.BORDER);
-            ui.add(card,ui.fact(R.drawable.ic_wallet,"Số tiền rút",22,14,Ui.INK,true));ui.space(card,8);
+            ui.add(card,ui.fact(ui.art(R.drawable.ic_registration_fee,22,22),"Số tiền rút",14,Ui.INK,true));ui.space(card,8);
             ui.add(card,ui.text(PaymentState.money(row.number("amount")),27,Ui.INK,true));ui.space(card,10);
             String label=paid&&row.flag("is_sandbox")?"Rút ví · TEST":TutorWallet.withdrawalStatus(row.text("status"));
             card.addView(ui.pill(label,12,paid?Ui.GREEN:pending||processing?Ui.ORANGE:Ui.MUTED,

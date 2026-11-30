@@ -77,8 +77,8 @@ public final class AdminRolesFragment extends ManageScreen {
         ui.tableRow(table, R.drawable.ic_field_email, "Email", u.email.isEmpty() ? "—" : u.email);
         ui.tableRow(table, R.drawable.ic_field_phone, "Điện thoại", u.phone.isEmpty() ? "—" : u.phone);
         ui.tableRow(table, R.drawable.ic_field_shield, "Vai trò", u.roleLabel());
-        ui.tableRow(table, R.drawable.ic_info, "Trạng thái", u.banned() ? "Đã khóa" : "Hoạt động");
-        ui.tableRow(table, R.drawable.ic_calendar, "Ngày tạo", date(u.createdAt));
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_status,21,21),"Trạng thái", u.banned() ? "Đã khóa" : "Hoạt động");
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_calendar,21,21),"Ngày tạo", date(u.createdAt));
         ui.add(content, table);
         AlertDialog[] holder = new AlertDialog[1];
         if (self) {

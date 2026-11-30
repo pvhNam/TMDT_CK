@@ -25,10 +25,9 @@
         <ImageView
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:src="@drawable/ic_coin"
+            android:src="@drawable/ic_registration_fee"
             android:background="@drawable/bg_pale"
             android:padding="9dp"
-            app:tint="@color/theme_text_006bff"
             android:contentDescription="@null"
             android:layout_marginEnd="14dp" />
 

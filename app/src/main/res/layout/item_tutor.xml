@@ -74,8 +74,7 @@
                     android:layout_height="16dp"
                     android:layout_marginEnd="6dp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_video"
-                    app:tint="@color/theme_text_46638c" />
+                    android:src="@drawable/ic_registration_mode" />
 
                 <TextView
                     android:id="@+id/mode"

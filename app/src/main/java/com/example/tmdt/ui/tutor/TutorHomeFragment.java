@@ -75,9 +75,9 @@ public final class TutorHomeFragment extends ScreenFragment {
 
         ui.section(body,"Tổng quan giảng dạy",19); ui.space(body,8);
         LinearLayout tiles = ui.row();
-        ui.weight(tiles,tile(R.drawable.ic_mail,String.valueOf(pending.size()+registrations),"Yêu cầu mới",()->{allRequests=true;animateRequests(pending);})); ui.gap(tiles,7);
-        ui.weight(tiles,tile(R.drawable.ic_calendar,String.valueOf(today.size()+classesToday.size()),"Buổi hôm nay",()->{classroom.teachingDay=LocalDate.now();classroom.show("teaching");})); ui.gap(tiles,7);
-        ui.weight(tiles,tile(R.drawable.ic_users,String.valueOf(students.size()),"Học viên",()->classroom.show("classes")));
+        ui.weight(tiles,tile(ui.icon(R.drawable.ic_mail,27,Ui.BLUE),String.valueOf(pending.size()+registrations),"Yêu cầu mới",()->{allRequests=true;animateRequests(pending);})); ui.gap(tiles,7);
+        ui.weight(tiles,tile(ui.art(R.drawable.ic_registration_calendar,27,27),String.valueOf(today.size()+classesToday.size()),"Buổi hôm nay",()->{classroom.teachingDay=LocalDate.now();classroom.show("teaching");})); ui.gap(tiles,7);
+        ui.weight(tiles,tile(ui.art(R.drawable.ic_registration_capacity,27,27),String.valueOf(students.size()),"Học viên",()->classroom.show("classes")));
         ui.add(body,tiles); ui.space(body,20);
         View searchRequests=ui.action(getString(R.string.request_search_title),R.drawable.ic_field_note,Ui.PRIMARY,
                 ()->((com.example.tmdt.MainActivity)requireActivity()).openRequestSearch("tutorHome"));
@@ -138,10 +138,10 @@ public final class TutorHomeFragment extends ScreenFragment {
         TextView link=ui.link("Xem tất cả",14,all);row.addView(link); ui.add(body,row); ui.space(body,4);return link;
     }
 
-    private View tile(int icon, String value, String label, Runnable click) {
+    private View tile(View icon, String value, String label, Runnable click) {
         LinearLayout tile = ui.column(); tile.setGravity(Gravity.CENTER_HORIZONTAL); tile.setPadding(0,ui.dp(14),0,ui.dp(10));
         tile.setMinimumHeight(ui.dp(109)); ui.cardSurface(tile,Ui.PALE,Ui.BORDER);
-        tile.addView(ui.icon(icon,27,Ui.BLUE)); ui.space(tile,6); tile.addView(ui.text(value,24,Ui.INK,true)); ui.space(tile,6);
+        tile.addView(icon); ui.space(tile,6); tile.addView(ui.text(value,24,Ui.INK,true)); ui.space(tile,6);
         TextView text = ui.text(label,15,Ui.INK,false); text.setGravity(Gravity.CENTER); tile.addView(text);
         tile.setContentDescription(value+" "+label); ui.clickable(tile,click); return tile;
     }
@@ -251,10 +251,10 @@ public final class TutorHomeFragment extends ScreenFragment {
 
         LinearLayout table = ui.table();
         ui.tableRow(table,R.drawable.ic_file,"Môn học",lesson.title);
-        ui.tableRow(table,R.drawable.ic_calendar,"Ngày học",lesson.dateLabel());
-        ui.tableRow(table,R.drawable.ic_clock,"Thời gian",lesson.timeLabel());
-        ui.tableRow(table,lesson.online()?R.drawable.ic_video:R.drawable.ic_home_soft,"Hình thức",lesson.mode);
-        if (!lesson.address.isEmpty()) ui.tableRow(table,R.drawable.ic_pin,"Địa chỉ",lesson.address);
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_calendar,21,21),"Ngày học",lesson.dateLabel());
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_clock,21,21),"Thời gian",lesson.timeLabel());
+        ui.tableRow(table,ui.art(R.drawable.ic_registration_mode,21,21),"Hình thức",lesson.mode);
+        if (!lesson.address.isEmpty()) ui.tableRow(table,ui.art(R.drawable.ic_registration_location,21,21),"Địa chỉ",lesson.address);
         ui.add(view,table); ui.space(view,14);
 
         if (!lesson.learnerName.isEmpty()) { ui.label(view,"Người học"); ui.add(view,ui.text(lesson.learnerName+" (tài khoản "+lesson.studentName+" đặt lịch)",15,Ui.INK,false)); ui.space(view,12); }
@@ -263,7 +263,7 @@ public final class TutorHomeFragment extends ScreenFragment {
         ui.fieldSurface(goal,Ui.PALE,Ui.BORDER); ui.add(view,goal); ui.space(view,12);
 
         LinearLayout price = ui.row(); price.setPadding(ui.dp(14),ui.dp(10),ui.dp(16),ui.dp(10)); ui.fieldSurface(price,Ui.PALE,0);
-        price.addView(ui.icon(R.drawable.ic_wallet,22,Ui.INK)); ui.gap(price,12);
+        price.addView(ui.art(R.drawable.ic_registration_fee,22,22)); ui.gap(price,12);
         ui.weight(price,ui.text("Học phí",16,Ui.INK,false)); price.addView(ui.text(Tutor.money(lesson.total()),19,Ui.INK,true));
         ui.add(view,price); ui.space(view,18);
 

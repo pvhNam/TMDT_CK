@@ -38,7 +38,7 @@ public final class CancelLessonFragment extends ScreenFragment {
         ui.add(body,other); renderReasons(); ui.space(body,12);
 
         LinearLayout deposit = ui.column(); deposit.setPadding(ui.dp(20),ui.dp(12),ui.dp(16),ui.dp(14)); ui.cardSurface(deposit,Ui.PALE,Ui.BORDER);
-        LinearLayout amount = ui.row(); amount.addView(ui.icon(R.drawable.ic_coin,26,Ui.INK)); ui.gap(amount,16);
+        LinearLayout amount = ui.row(); amount.addView(ui.art(R.drawable.ic_registration_fee,26,26)); ui.gap(amount,16);
         LinearLayout amountText = ui.column(); ui.add(amountText,ui.text("Học phí ký quỹ:",18,Ui.MUTED,false)); ui.space(amountText,4);
         ui.add(amountText,ui.text(Tutor.money(lesson.total()),26,Ui.INK,true)); ui.weight(amount,amountText); ui.add(deposit,amount); ui.space(deposit,8);
         LinearLayout refund = ui.row(); refund.addView(ui.icon(R.drawable.ic_info,24,Ui.INK)); ui.gap(refund,18);

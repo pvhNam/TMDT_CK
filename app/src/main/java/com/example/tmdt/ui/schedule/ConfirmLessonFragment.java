@@ -36,8 +36,8 @@ public final class ConfirmLessonFragment extends ScreenFragment {
         ui.add(body,content); ui.space(body,12);
 
         LinearLayout tiles = ui.row();
-        ui.weight(tiles,tile(R.drawable.ic_clock,"Thời lượng",lesson.minutes+" phút")); ui.gap(tiles,9);
-        ui.weight(tiles,tile(R.drawable.ic_coin,"Học phí buổi học",Tutor.money(lesson.total())));
+        ui.weight(tiles,tile(R.drawable.ic_registration_updated,"Thời lượng",lesson.minutes+" phút")); ui.gap(tiles,9);
+        ui.weight(tiles,tile(R.drawable.ic_registration_fee,"Học phí buổi học",Tutor.money(lesson.total())));
         ui.add(body,tiles); ui.space(body,16);
 
         ui.space(body,8);
@@ -57,7 +57,7 @@ public final class ConfirmLessonFragment extends ScreenFragment {
 
     private View tile(int icon, String label, String value) {
         LinearLayout tile = ui.row(); tile.setPadding(ui.dp(14),ui.dp(10),ui.dp(8),ui.dp(10)); tile.setMinimumHeight(ui.dp(70));
-        ui.cardSurface(tile,Ui.PALE,Ui.BORDER); tile.addView(ui.icon(icon,26,Ui.INK)); ui.gap(tile,13);
+        ui.cardSurface(tile,Ui.PALE,Ui.BORDER); tile.addView(ui.art(icon,26,26)); ui.gap(tile,13);
         LinearLayout text = ui.column(); ui.add(text,ui.text(label,14,Ui.MUTED,false)); ui.space(text,4);
         ui.add(text,ui.text(value,20,Ui.INK,true)); ui.weight(tile,text); return tile;
     }

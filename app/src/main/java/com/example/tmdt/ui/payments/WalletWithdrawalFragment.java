@@ -36,7 +36,7 @@ public final class WalletWithdrawalFragment extends Fragment {
 
         LinearLayout card=ui.card();
         ui.cardSurface(card,Ui.PALE,Ui.BORDER);
-        ui.add(card,ui.fact(R.drawable.ic_wallet,"Số dư khả dụng",22,14,Ui.INK,true));
+        ui.add(card,ui.fact(ui.art(R.drawable.ic_registration_fee,22,22),"Số dư khả dụng",14,Ui.INK,true));
         ui.space(card,8);
         balance=ui.text("",27,Ui.INK,true);
         ui.add(card,balance);

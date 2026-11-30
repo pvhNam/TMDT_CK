@@ -74,7 +74,7 @@ public final class AdminPayrollFragment extends PaymentScreen {
         ui.add(card,ui.text("Tổng lương trong tháng",13,Ui.MUTED,false));ui.space(card,10);
         TextView total=ui.text(PaymentState.money(payroll.total),26,Ui.INK,true);total.setMaxLines(1);total.setAutoSizeTextTypeUniformWithConfiguration(18,26,1,android.util.TypedValue.COMPLEX_UNIT_SP);ui.add(card,total);ui.space(card,8);
         ui.add(card,ui.text(payroll.tutors+" gia sư · "+payroll.sessions+" buổi học",12,Ui.MUTED,false));ui.space(card,14);
-        ui.add(card,ui.fact(R.drawable.ic_calendar,"Ngày chi trả: "+date(payroll.dueAt).substring(0,10),18,13,Ui.INK,true));ui.space(card,12);ui.line(card);ui.space(card,14);
+        ui.add(card,ui.fact(ui.art(R.drawable.ic_registration_calendar,18,18),"Ngày chi trả: "+date(payroll.dueAt).substring(0,10),13,Ui.INK,true));ui.space(card,12);ui.line(card);ui.space(card,14);
         LinearLayout stats=ui.row();ui.weight(stats,metric("Chờ chi",payroll.waitingAmount,Ui.ORANGE));ui.gap(stats,12);ui.weight(stats,metric("Đã chi",payroll.paidAmount,Ui.GREEN));ui.add(card,stats);ui.space(card,14);
         ProgressBar progress=new ProgressBar(requireContext(),null,android.R.attr.progressBarStyleHorizontal);progress.setMax(1000);
         progress.setProgress(payroll.total<=0?0:(int)Math.min(1000,1000d*payroll.paidAmount/payroll.total));

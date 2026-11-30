@@ -50,8 +50,8 @@ public final class GroupMatchFragment extends ScreenFragment {
         info.addView(tags); ui.weight(top,info); ui.add(card,top); ui.space(card,12);
 
         String budget = group.budgetLabel(), schedule = group.scheduleLabel();
-        if (!budget.isEmpty()) ui.add(card,ui.fact(R.drawable.ic_coin,budget,18,15,Ui.INK,false));
-        ui.add(card,ui.fact(R.drawable.ic_calendar,schedule.isEmpty()?"Lịch mỗi bạn một khác, xem bên dưới":"Hay rảnh: "+schedule,18,15,Ui.INK,false));
+        if (!budget.isEmpty()) ui.add(card,ui.fact(ui.art(R.drawable.ic_registration_fee,18,18),budget,15,Ui.INK,false));
+        ui.add(card,ui.fact(ui.art(R.drawable.ic_registration_calendar,18,18),schedule.isEmpty()?"Lịch mỗi bạn một khác, xem bên dưới":"Hay rảnh: "+schedule,15,Ui.INK,false));
         ui.space(card,10); ui.line(card); ui.space(card,10);
 
         LinearLayout people = ui.column(); ui.add(card,people); students(people,group);

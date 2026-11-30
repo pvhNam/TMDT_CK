@@ -40,6 +40,14 @@ public final class ExUi {
 
     private ExUi() {}
 
+    static void detailIcon(TextView view, int resource) {
+        android.graphics.drawable.Drawable icon = view.getContext().getDrawable(resource);
+        int size = dp(view.getContext(), 20);
+        icon.setBounds(0, 0, size, size);
+        view.setCompoundDrawableTintList(null);
+        view.setCompoundDrawablesRelative(icon, null, null, null);
+    }
+
     public static void header(ViewExHeaderBinding header, String title, @Nullable String subtitle, Runnable back) {
         header.title.setText(title);
         header.subtitle.setVisibility(subtitle == null ? View.GONE : View.VISIBLE);

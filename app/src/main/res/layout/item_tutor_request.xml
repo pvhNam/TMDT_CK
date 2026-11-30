@@ -71,8 +71,7 @@
                 android:layout_marginTop="2dp"
                 android:layout_marginEnd="8dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_calendar"
-                app:tint="@color/request_manage_muted" />
+                android:src="@drawable/ic_registration_calendar" />
 
             <TextView
                 android:id="@+id/request_schedule"
