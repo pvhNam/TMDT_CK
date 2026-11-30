@@ -30,7 +30,7 @@ public final class AdminManagementFragment extends AdminScreen {
         },ui.dp(22));
         rows.add("moderation",true,()->{
             LinearLayout box=ui.column(),card=menuGroup(box,"Kiểm duyệt và phân quyền");
-            menuItem(card,R.drawable.ic_pf_shield,"Duyệt hồ sơ gia sư","",()->open("admin_tutors"));
+            menuItem(card,R.drawable.ic_pf_shield,getString(R.string.admin_tutor_review_title),"",()->open("admin_tutors"));
             menuItem(card,R.drawable.ic_ex_alert,"Báo cáo vi phạm","",()->host().exchange.openReportsAdmin());
             menuItem(card,R.drawable.ic_field_shield,"Phân quyền quản trị","",()->host().exchange.openRoles());return box;
         },0);rows.commit();

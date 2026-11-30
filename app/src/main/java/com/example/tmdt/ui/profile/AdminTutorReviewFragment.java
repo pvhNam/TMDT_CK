@@ -52,10 +52,8 @@ public final class AdminTutorReviewFragment extends TutorReviewScreen {
     }
     private void render(){
         StableViews heading=StableViews.at(header);heading.begin();
-        heading.add("header",Arrays.asList(detail,review.busy),()->{
-            LinearLayout box=ui.column();TextView refresh=ui.link("Làm mới",12,review::reloadAdmin);refresh.setEnabled(!review.busy);
-            ui.header(box,detail?"Chi tiết hồ sơ":"Duyệt gia sư",()->{if(!backToList())go("admin_management");},refresh);return box;
-        },0);heading.commit();
+        heading.add("header",Arrays.asList(detail,review.busy),this::reviewHeader,0);
+        heading.commit();
         renderControls();
         StableViews rows=StableViews.at(body);rows.begin();
         if(review.busy||!review.error.isEmpty()||!review.notice.isEmpty())rows.add("feedback",Arrays.asList(review.busy,review.error,review.notice),()->{LinearLayout box=ui.column();feedback(box);return box;},0);
@@ -77,6 +75,27 @@ public final class AdminTutorReviewFragment extends TutorReviewScreen {
         for(Map<String,Object> item:applications){String uid=text(item,"id");rows.add("application/"+uid,item,()->applicationCard(item),ui.dp(12));}
         if(applications.isEmpty())rows.add("empty",Arrays.asList(query,filter,review.queueLoading,review.queueError),this::emptyState,0);
         rows.commit();
+    }
+    private View reviewHeader(){
+        LinearLayout row=ui.row();
+        ui.pad(row,8,6);
+        row.setMinimumHeight(ui.dp(56));
+        row.addView(ui.iconButton(R.drawable.ic_back,Ui.INK,"Quay lại",()->{
+            if(!backToList())go("admin_management");
+        }));
+        TextView title=ui.text(getString(detail?R.string.admin_tutor_review_detail:R.string.admin_tutor_review_title),20,Ui.INK,true);
+        title.setIncludeFontPadding(true);
+        title.setAccessibilityHeading(true);
+        ui.weight(row,title);
+        ui.gap(row,8);
+        TextView refresh=ui.link(getString(R.string.admin_tutor_review_reload),13,review::reloadAdmin);
+        refresh.setIncludeFontPadding(true);
+        refresh.setMinHeight(ui.dp(48));
+        refresh.setGravity(Gravity.CENTER);
+        ui.pad(refresh,8,0);
+        refresh.setEnabled(!review.busy);
+        row.addView(refresh);
+        return row;
     }
     private View filters(int[] counts){
         int selected=Math.max(0,Arrays.asList(FILTERS).indexOf(filter));
@@ -197,7 +216,13 @@ public final class AdminTutorReviewFragment extends TutorReviewScreen {
         if(changed)controls.post(()->{if(isAdded())((MainActivity)requireActivity()).updateFloatingHelp();});
         if(!visible){rows.commit();return;}
         String uid=review.selectedId;boolean ready=!review.busy&&!review.detailLoading&&review.detailError.isEmpty();
-        rows.add("approve",Arrays.asList(uid,ready,hasDiploma(review.selected),review.busy),()->ui.action(review.busy?"Đang xử lý…":"Duyệt hồ sơ",R.drawable.ic_pf_shield,ready&&hasDiploma(review.selected)?Ui.PRIMARY:Ui.DISABLED,()->approve(uid)),ui.dp(8));
+        rows.add("approve",Arrays.asList(uid,ready,hasDiploma(review.selected),review.busy),()->{
+            LinearLayout box=ui.column();
+            boolean enabled=ready&&hasDiploma(review.selected);
+            String label=review.busy?"Đang xử lý…":getString(R.string.admin_tutor_review_approve);
+            ui.addAction(box,ui.action(label,0,enabled?Ui.PRIMARY:Ui.DISABLED,()->approve(uid)),52);
+            return box;
+        },ui.dp(8));
         rows.add("secondary",Arrays.asList(uid,ready),()->{
             LinearLayout row=ui.row();ui.weightAction(row,ui.action("Yêu cầu bổ sung",0,ready?Ui.OUTLINE:Ui.DISABLED,()->reason("NEEDS_REVISION","Yêu cầu bổ sung")),46);ui.gap(row,10);
             ui.weightAction(row,ui.action("Từ chối",0,ready?Ui.DANGER:Ui.DISABLED,()->reason("REJECTED","Từ chối hồ sơ")),46);return row;
@@ -206,7 +231,7 @@ public final class AdminTutorReviewFragment extends TutorReviewScreen {
     private void approve(String uid){
         if(review.busy||!uid.equals(review.selectedId)||!pending(review.selected)||!hasDiploma(review.selected))return;
         ui.dialog().setTitle("Duyệt hồ sơ gia sư?").setMessage("Xác nhận duyệt hồ sơ của "+text(review.selected,"ho_ten")+"?")
-                .setNegativeButton("Đóng",null).setPositiveButton("Duyệt hồ sơ",(dialog,which)->{if(uid.equals(review.selectedId)&&!review.busy)review.decide(uid,"VERIFIED","");}).show();
+                .setNegativeButton("Đóng",null).setPositiveButton(R.string.admin_tutor_review_approve,(dialog,which)->{if(uid.equals(review.selectedId)&&!review.busy)review.decide(uid,"VERIFIED","");}).show();
     }
     private void reason(String status,String title){
         if(review.busy||review.detailLoading||!pending(review.selected))return;

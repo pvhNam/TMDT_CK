@@ -92,6 +92,10 @@
     <string
         name="retry_profile">Tải lại hồ sơ</string>
     <string name="loading_profile">Đang tải hồ sơ…</string>
+    <string name="admin_tutor_review_title">Duyệt gia sư</string>
+    <string name="admin_tutor_review_detail">Chi tiết hồ sơ</string>
+    <string name="admin_tutor_review_reload">Làm mới</string>
+    <string name="admin_tutor_review_approve">Duyệt hồ sơ</string>
     <string
         name="not_updated">Chưa cập nhật</string>
     <string
