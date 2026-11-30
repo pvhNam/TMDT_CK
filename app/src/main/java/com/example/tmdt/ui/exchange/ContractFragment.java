@@ -13,6 +13,7 @@ import androidx.fragment.app.Fragment;
 import com.example.tmdt.Contract;
 import com.example.tmdt.ContractState;
 import com.example.tmdt.Exchange;
+import com.example.tmdt.Lesson;
 import com.example.tmdt.MainActivity;
 import com.example.tmdt.R;
 import com.example.tmdt.databinding.FragmentContractBinding;
@@ -50,6 +51,7 @@ public final class ContractFragment extends Fragment {
         binding.agree.setOnCheckedChangeListener((b, checked) -> render());
         contracts.changes().observe(getViewLifecycleOwner(), ignored -> render());
         exchange.agreements.changes().observe(getViewLifecycleOwner(), ignored -> render());
+        ((MainActivity) requireActivity()).payments.changes.observe(getViewLifecycleOwner(), ignored -> render());
         contracts.start();
         render();
     }
@@ -69,7 +71,7 @@ public final class ContractFragment extends Fragment {
         binding.plus.setOnClickListener(v -> changeSessions(1));
     }
     private void changeSessions(int delta) {
-        Contract d = exchange.draft(); if (d == null) return;
+        Contract d = exchange.draft(); if (d == null || Lesson.inCourse(d.lessonId)) return;
         d.sessions = Math.max(1, Math.min(Contract.MAX_SESSIONS, d.sessions + delta));
         binding.sessionsValue.setText(String.valueOf(d.sessions));
         renderCost(d);
@@ -99,7 +101,7 @@ public final class ContractFragment extends Fragment {
         String me = contracts.myId();
 
         binding.code.setText(editing ? "Hợp đồng mới gửi " + contract.studentName : "Hợp đồng số " + contract.code);
-        ExUi.pill(binding.status, editing ? "Bản nháp" : contract.statusLabel(), editing ? ExUi.NEUTRAL : ExUi.kind(contract));
+        ExUi.pill(binding.status, editing ? "Bản nháp" : exchange.contractStatus(contract), editing ? ExUi.NEUTRAL : ExUi.kind(contract));
         boolean showClosed = !editing && contract.closed();
         binding.closedNote.setVisibility(showClosed ? View.VISIBLE : View.GONE);
         if (showClosed) binding.closedNote.setText(Contract.REJECTED.equals(contract.status)
@@ -119,7 +121,7 @@ public final class ContractFragment extends Fragment {
         binding.subjectView.setText(contract.subject);
         binding.sessionsView.setText(contract.sessionsLabel());
         binding.scheduleView.setText("Lịch hằng tuần: " + contract.schedule);
-        binding.startView.setText("Bắt đầu từ " + contract.startDate + (editing ? " (theo lịch học đã chấp nhận)" : ""));
+        binding.startView.setText("Bắt đầu từ " + contract.startDate + (editing ? Lesson.inCourse(contract.lessonId) ? " (theo gói học đã nhận)" : " (theo lịch học đã chấp nhận)" : ""));
         binding.modeView.setText(contract.mode + " · " + contract.minutes + " phút/buổi");
         binding.infoEdit.setVisibility(editing ? View.VISIBLE : View.GONE);
         if (editing) { if (filled != draft) fillEditor(draft); } else filled = null;
@@ -132,6 +134,9 @@ public final class ContractFragment extends Fragment {
         binding.subjectInput.setText(d.subject);
         binding.feeInput.setText(d.fee > 0 ? String.valueOf(d.fee) : "");
         binding.sessionsValue.setText(String.valueOf(d.sessions));
+        // Gói học: số buổi và học phí theo gói hai bên đã chọn, không sửa trong hợp đồng.
+        boolean editable = !Lesson.inCourse(d.lessonId);
+        for (View field : new View[]{binding.minus, binding.plus, binding.feeInput}) { field.setEnabled(editable); field.setAlpha(editable ? 1f : .45f); }
         renderCost(d);
     }
     private void renderCost(Contract c) {
@@ -163,13 +168,14 @@ public final class ContractFragment extends Fragment {
         } else if (c.pending()) {
             binding.primary.setText("Xác nhận hợp đồng");
             binding.primary.setEnabled(agreed && !busy);
-            binding.primary.setOnClickListener(v -> contracts.confirm(c));
+            binding.primary.setOnClickListener(v -> { if (courseReady(c)) contracts.confirm(c); });
             binding.tertiary.setVisibility(View.VISIBLE); binding.tertiary.setText("Từ chối");
             binding.tertiary.setEnabled(!busy);
             binding.tertiary.setOnClickListener(v -> reject(c));
         } else if (c.agreed()) {
             boolean student = me.equals(c.studentId);
             binding.primary.setText(Contract.AWAITING_ESCROW.equals(c.status) ? (student ? "Thanh toán toàn bộ khóa qua VNPay" : "Xem thanh toán khóa học") : "Thanh toán và các buổi trong khóa");
+            if (Lesson.inCourse(c.lessonId) && ((MainActivity)requireActivity()).payments.paid("CONTRACT",c.id)) binding.primary.setText("Thanh toán và các buổi trong gói");
             binding.primary.setEnabled(!busy);
             binding.primary.setOnClickListener(v -> ((MainActivity)requireActivity()).openPayment("CONTRACT",c.id,c.studentId));
             // UC26: đánh giá bên kia sau khi buổi học đầu tiên kết thúc; UC27: báo cáo vi phạm liên quan hợp đồng này.
@@ -195,7 +201,13 @@ public final class ContractFragment extends Fragment {
         }
     }
 
+    private boolean courseReady(Contract c) {
+        String error = exchange.courseError(c);
+        if (error != null) exchange.dialog("Chưa thể chốt hợp đồng", error);
+        return error == null;
+    }
     private void propose(Contract d) {
+        if (!courseReady(d)) return;
         if (d.subject.length() < 2) { ExUi.snack(binding.getRoot(), "Nhập tên môn học."); binding.subjectInput.requestFocus(); return; }
         if (d.fee < Contract.MIN_FEE || d.fee > Contract.MAX_FEE) {
             ExUi.snack(binding.getRoot(), "Học phí mỗi buổi từ " + ExUi.money(Contract.MIN_FEE) + " đến " + ExUi.money(Contract.MAX_FEE) + ".");

@@ -33,7 +33,10 @@
     <string name="request_pick_end">Chọn giờ kết thúc</string>
     <string name="request_invalid_end">Giờ kết thúc phải sau giờ bắt đầu.</string>
     <string name="request_schedule_sheet">Chọn lịch học</string>
-    <string name="request_schedule_day_label">Ngày trong tuần</string>
-    <string name="request_schedule_hours">Khung giờ học</string>
-    <string name="request_schedule_save">Lưu lịch học</string>
+    <string name="request_schedule_day_label">Chọn 1–3 ngày mỗi tuần</string>
+    <string name="request_schedule_count">%1$d/%2$d ngày</string>
+    <string name="request_schedule_limit">Tối đa %1$d ngày</string>
+    <string name="request_schedule_hours">Chọn giờ học</string>
+    <string name="request_schedule_save">Lưu lịch · %1$d buổi/tuần</string>
+    <string name="request_schedule_empty">Chọn ít nhất 1 ngày</string>
 </resources>

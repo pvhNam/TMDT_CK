@@ -73,8 +73,8 @@ final class SandboxPaymentApi {
         });
     }
     private static final class SourceInfo {
-        final Map<String,Object> values;final long end;final Map<String,Object> group;
-        SourceInfo(Map<String,Object> values,long end,Map<String,Object> group){this.values=values;this.end=end;this.group=group;}
+        final Map<String,Object> values;final long end;final Map<String,Object> group;final String course;
+        SourceInfo(Map<String,Object> values,long end,Map<String,Object> group,String course){this.values=values;this.end=end;this.group=group;this.course=course;}
     }
     private SourceInfo source(Transaction tx,String type,String id)throws FirebaseFirestoreException{
         check(id.matches("[A-Za-z0-9_-]{1,180}"),"Mã đăng ký chưa hợp lệ.");
@@ -83,6 +83,7 @@ final class SandboxPaymentApi {
         String title,studentName,tutorName;long amount,count,end;Map<String,Object> group=null;
         if(type.equals("LESSON")){
             check(!Lesson.fromTutorRequest(id),"Buổi học từ tin tìm gia sư được thanh toán theo hợp đồng.");
+            check(!Lesson.inCourse(id),"Gói học được thanh toán một lần theo hợp đồng.");
             check("CONFIRMED".equals(d.get("trang_thai"))&&!Boolean.TRUE.equals(d.get("da_hoan_thanh")),"Buổi học chưa được chấp nhận hoặc đã hoàn thành.");
             title=text(d,"tieu_de");studentName=text(d,"ten_hoc_vien");tutorName=text(d,"ten_gia_su");amount=num(d,"hoc_phi");count=1;end=millis(d.get("bat_dau"))+num(d,"thoi_luong")*60000;
         }else if(type.equals("CONTRACT")){
@@ -94,7 +95,33 @@ final class SandboxPaymentApi {
             title=text(group,"ten_lop");studentName=text(d,"ten_hoc_vien");tutorName=text(group,"ten_gia_su");count=num(group,"so_buoi");amount=Math.multiplyExact(num(group,"hoc_phi"),Boolean.TRUE.equals(group.get("tinh_theo_buoi"))?count:1);end=0;
         }
         check(amount>0&&amount<=120000000&&count>=1&&count<=60&&!text(d,"student_id").isEmpty()&&!text(d,"tutor_id").isEmpty()&&!d.get("student_id").equals(d.get("tutor_id")),"Học phí hoặc thông tin đăng ký chưa hợp lệ.");
-        return new SourceInfo(map("type",type,"source_id",id,"student_id",d.get("student_id"),"tutor_id",d.get("tutor_id"),"student_name",studentName,"tutor_name",tutorName,"title",title,"amount",amount,"session_count",count,"currency","VND"),end,group);
+        return new SourceInfo(map("type",type,"source_id",id,"student_id",d.get("student_id"),"tutor_id",d.get("tutor_id"),"student_name",studentName,"tutor_name",tutorName,"title",title,"amount",amount,"session_count",count,"currency","VND"),end,group,type.equals("CONTRACT")?Lesson.courseOf(text(d,"lesson_id")):"");
+    }
+    private DocumentReference courseLesson(String course,int number){return db.collection("lessons").document(Lesson.courseLessonId(course,number));}
+    /** A weekly package is paid once, before it starts, while every session is still agreed at the contract's fee. */
+    private void checkCourse(Transaction tx,String type,String id)throws FirebaseFirestoreException{
+        if(!type.equals("CONTRACT"))return;
+        Map<String,Object> c=must(tx.get(db.collection("contracts").document(id)));String first=text(c,"lesson_id"),course=Lesson.courseOf(first);long count=num(c,"sessions");
+        if(course.isEmpty())return;
+        check(Lesson.courseNumber(first)==1&&count>=2&&count<=Lesson.MAX_COURSE,"Hợp đồng không khớp với gói học.");
+        for(int n=1;n<=count;n++){
+            Map<String,Object> lesson=must(tx.get(courseLesson(course,n)));
+            check("CONFIRMED".equals(text(lesson,"trang_thai")),"Gói học đã dừng nên không thể thanh toán.");
+            check(num(lesson,"hoc_phi")==num(c,"fee")&&text(lesson,"student_id").equals(text(c,"student_id"))&&text(lesson,"tutor_id").equals(text(c,"tutor_id")),"Hợp đồng không khớp với gói học.");
+            check(millis(lesson.get("bat_dau"))>clock.getAsLong(),"Buổi đầu của gói đã đến giờ học nên không thể thanh toán. Hãy dừng gói và đặt lại.");
+        }
+    }
+    /** A refund covers what is left of a stopped package, after the student has answered every reported session. */
+    private void checkCourseRefund(Transaction tx,DocumentReference payment,Map<String,Object> p)throws FirebaseFirestoreException{
+        if(!text(p,"type").equals("CONTRACT"))return;
+        String course=Lesson.courseOf(text(must(tx.get(db.collection("contracts").document(text(p,"source_id")))),"lesson_id"));
+        if(course.isEmpty())return;
+        for(int n=1;n<=num(p,"session_count");n++){
+            Map<String,Object> lesson=must(tx.get(courseLesson(course,n)));
+            check(!"CONFIRMED".equals(text(lesson,"trang_thai"))||millis(lesson.get("bat_dau"))+num(lesson,"thoi_luong")*60000<=clock.getAsLong(),"Hãy dừng gói học trước khi yêu cầu hoàn học phí. Nếu có buổi đang diễn ra, hãy đợi buổi đó kết thúc.");
+            Map<String,Object> session=data(tx.get(payment.collection("sessions").document(String.valueOf(n))));
+            check(session==null||!text(session,"status").equals("PROPOSED"),"Hãy xác nhận đã học hoặc báo vấn đề cho buổi "+n+" trước khi yêu cầu hoàn học phí.");
+        }
     }
     private JSONObject checkout(String uid,String type,String sourceId)throws Exception{
         check(gateway.ready(),"Chưa có cấu hình VNPay.");
@@ -104,9 +131,10 @@ final class SandboxPaymentApi {
             if(old!=null){check(uid.equals(old.get("student_id")),"Chỉ học sinh thanh toán học phí.");
                 if(paid(text(old,"status"))||Arrays.asList("REFUND_REQUESTED","GATEWAY_REVIEW").contains(text(old,"status")))return old;
                 // Preserve the same TxnRef across retries. Never create another charge for an uncertain order.
-                if(text(old,"status").equals("WAITING")){check(millis(old.get("expires_at"))>now,"Phiên đã hết hạn và chưa có kết quả trả về. Liên hệ admin để đối soát, không thanh toán lại đơn này.");return old;}
+                if(text(old,"status").equals("WAITING")){check(millis(old.get("expires_at"))>now,"Phiên đã hết hạn và chưa có kết quả trả về. Liên hệ admin để đối soát, không thanh toán lại đơn này.");checkCourse(tx,type,sourceId);return old;}
             }
             SourceInfo source=source(tx,type,sourceId);check(uid.equals(source.values.get("student_id")),"Chỉ học sinh thanh toán học phí.");
+            checkCourse(tx,type,sourceId);
             String code=String.valueOf(100000000000000L+new java.security.SecureRandom().nextInt(900000000)*1000L+new java.security.SecureRandom().nextInt(1000));
             long expires=now+15*60000;Map<String,Object> p=new HashMap<>(source.values);
             p.putAll(map("is_sandbox",true,"provider","VNPAY","order_code",Long.parseLong(code),"status","WAITING","checkout_url",gateway.checkout(code,num(p,"amount"),now,expires),"expires_at",new Timestamp(new Date(expires)),"created_at",old==null?stamp():old.get("created_at"),"updated_at",stamp(),"received_amount",0L,"earned_amount",0L,"refund_total",0L));
@@ -133,7 +161,12 @@ final class SandboxPaymentApi {
     private static long tutorEarning(long sessionTuition){
         return sessionTuition/100*TUTOR_PERCENT + sessionTuition%100*TUTOR_PERCENT/100;
     }
-    private long end(SourceInfo s,int number){
+    private long end(Transaction tx,SourceInfo s,int number)throws FirebaseFirestoreException{
+        if(!s.course.isEmpty()){
+            Map<String,Object> lesson=must(tx.get(courseLesson(s.course,number)));
+            check("CONFIRMED".equals(text(lesson,"trang_thai")),"Buổi học này đã hủy.");
+            return millis(lesson.get("bat_dau"))+num(lesson,"thoi_luong")*60000;
+        }
         if(s.group==null)return s.end;Map<String,Object> g=s.group;LocalDate day=LocalDate.parse(text(g,"ngay_bat_dau"));int seen=0;
         for(int i=0;i<500;i++,day=day.plusDays(1)){boolean matches=false;if(g.get("thu") instanceof List)for(Object v:(List<?>)g.get("thu"))if(v instanceof Number&&((Number)v).intValue()==dayOfWeek(day))matches=true;
             if(matches&&++seen==number)return day.atStartOfDay(VN).toInstant().toEpochMilli()+(num(g,"gio")*60+num(g,"thoi_luong"))*60000;}
@@ -147,7 +180,7 @@ final class SandboxPaymentApi {
             if(action.equals("reopen")){admin(admin);check(old!=null&&text(old,"status").equals("DISPUTED"),"Buổi học không có phản ánh.");tx.update(sr,map("status","PROPOSED","admin_note",reason(body,5,500,"reason"),"reviewer_id",uid,"updated_at",stamp()));return null;}
             if(action.equals("dispute")){check(uid.equals(p.get("student_id"))&&old!=null&&text(old,"status").equals("PROPOSED"),"Buổi học không còn chờ học sinh xác nhận.");tx.update(sr,map("status","DISPUTED","reason",reason(body,5,500,"reason"),"updated_at",stamp()));return null;}
             check(action.equals("propose")||action.equals("confirm"),"Thao tác buổi học chưa hợp lệ.");
-            SourceInfo s=source(tx,text(p,"type"),text(p,"source_id"));check(clock.getAsLong()>=end(s,number),"Chưa đến thời điểm xác nhận hoàn thành buổi học.");
+            SourceInfo s=source(tx,text(p,"type"),text(p,"source_id"));check(clock.getAsLong()>=end(tx,s,number),"Chưa đến thời điểm xác nhận hoàn thành buổi học.");
             if(action.equals("propose")){
                 check(uid.equals(p.get("tutor_id")),"Chỉ gia sư báo hoàn thành buổi học.");if(old!=null)return null;
                 tx.set(sr,map("is_sandbox",true,"number",number,"status","PROPOSED","amount",sessionTuition,"reported_at",stamp(),"created_at",stamp(),"updated_at",stamp()));
@@ -266,6 +299,7 @@ final class SandboxPaymentApi {
         String reason=reason(body,5,500,"reason");DocumentReference rr=ref("refund_requests",UUID.randomUUID().toString());
         Tasks.await(db.runTransaction(tx->{DocumentReference pr=ref("payments",id);Map<String,Object> p=must(tx.get(pr));check(admin||uid.equals(p.get("student_id")),"Chỉ học sinh yêu cầu hoàn học phí.");
             if(text(p,"status").equals("REFUND_REQUESTED"))return null;check(paid(text(p,"status")),"Chưa có học phí để hoàn.");long amount=num(p,"received_amount")-num(p,"refund_total")-num(p,"earned_amount");check(amount>0,"Không còn học phí chưa sử dụng.");
+            if(!admin)checkCourseRefund(tx,pr,p);
             tx.set(rr,map("is_sandbox",true,"payment_id",id,"student_id",p.get("student_id"),"tutor_id",p.get("tutor_id"),"title",p.get("title"),"amount",amount,"reason",reason,"status","PENDING","resume_status",p.get("status"),"created_at",stamp(),"updated_at",stamp()));tx.update(pr,map("status","REFUND_REQUESTED","refund_request_id",rr.getId(),"updated_at",stamp()));return null;
         }));
     }

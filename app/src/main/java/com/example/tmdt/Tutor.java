@@ -30,7 +30,7 @@ public final class Tutor {
     public String rateLabel() { return money(rate)+" / "+RATE_MINUTES+" phút"; }
     public String ratingLabel() { return "Gia sư đã xác minh"; }
 
-    public static String money(int amount) {
+    public static String money(long amount) {
         return String.format(java.util.Locale.forLanguageTag("vi-VN"), "%,dđ", amount);
     }
 }

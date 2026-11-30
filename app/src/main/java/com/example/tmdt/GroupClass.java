@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -13,6 +14,9 @@ import java.util.Map;
 public final class GroupClass {
     public static final String OPEN = "OPEN", RUNNING = "RUNNING", ENDED = "ENDED", CANCELLED = "CANCELLED";
     public static final String[] DAYS = {"Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy","Chủ nhật"};
+    public static final String[] SHORT_DAYS = {"T2","T3","T4","T5","T6","T7","CN"};
+    /** Most days a week a class can meet. */
+    public static final int MAX_DAYS = 3;
 
     /** A student's request to join (Firestore "class_registrations"); seats are only taken once the tutor accepts it. */
     public static final class Registration {
@@ -242,12 +246,18 @@ public final class GroupClass {
         return names;
     }
 
-    public String daysLabel() {
+    /** "Thứ Bảy" for one day a week, "T2, T4, T6" for several. */
+    public static String daysLabel(int[] days) {
         if (days.length == 1) return DAYS[days[0]-1];
         StringBuilder label = new StringBuilder();
-        for (int day : days) label.append(label.length()==0?"":", ").append(day==7?"Chủ nhật":"Thứ "+(day+1));
+        for (int day : days) label.append(label.length()==0?"":", ").append(SHORT_DAYS[day-1]);
         return label.toString();
     }
+    public String daysLabel() { return daysLabel(days); }
+    /** "12 buổi · 3 buổi/tuần". */
+    public String paceLabel() { return sessions+" buổi · "+Math.min(sessions,days.length)+" buổi/tuần"; }
+    /** What one session of a whole-course fee comes to, rounded to 1.000đ; empty when the fee already is per session. */
+    public String sessionPriceLabel() { return perSession || sessions < 2 ? "" : "Khoảng "+Tutor.money(Math.round(price/(sessions*1000f))*1000)+" / buổi"; }
     public String scheduleLabel() { return daysLabel()+" · "+Lesson.range(hour,minute,minutes); }
     public String priceLabel() { return Tutor.money(price)+(perSession?" / buổi":" / khóa"); }
     public String startLabel() { return LocalDate.parse(startDate).format(Lesson.DATE); }
@@ -262,11 +272,15 @@ public final class GroupClass {
         }
     }
 
-    /** True when both classes meet on a shared weekday at overlapping times. */
-    public boolean clashes(int[] otherDays, int otherBegin, int otherMinutes) {
-        for (int day : days) for (int other : otherDays)
-            if (day == other && overlap(begin(),minutes,otherBegin,otherMinutes)) return true;
+    /** True when the class meets on one of the dates at an overlapping time; a class that runs in other weeks never clashes. */
+    public boolean clashes(List<LocalDate> dates, int otherBegin, int otherMinutes) {
+        for (LocalDate date : dates) if (meetsAt(date.toString(),otherBegin,otherMinutes)) return true;
         return false;
+    }
+    /** True when a session of each class, or the slot an open proposal holds, overlaps. */
+    public boolean clashes(GroupClass other) {
+        for (Session session : other.sessionList()) if (meetsAt(session.date.toString(),session.begin(),other.minutes)) return true;
+        return other.proposalOpen() && meetsAt(other.proposal.move.date,other.proposal.move.begin(),other.minutes);
     }
 
     public Map<String,Object> toMap() {
@@ -292,6 +306,7 @@ public final class GroupClass {
         List<Integer> dayList = new ArrayList<>();
         if (data.get("thu") instanceof List) for (Object day : (List<?>) data.get("thu")) if (day instanceof Number) dayList.add(((Number) day).intValue());
         item.days = new int[dayList.size()]; for (int i = 0; i < item.days.length; i++) item.days[i] = dayList.get(i);
+        Arrays.sort(item.days);
         if (data.get("thanh_vien") instanceof List) for (Object member : (List<?>) data.get("thanh_vien")) if (member instanceof String) item.members.add((String) member);
         if (data.get("doi_lich") instanceof Map) for (Map.Entry<?,?> entry : ((Map<?,?>) data.get("doi_lich")).entrySet()) {
             Move move = Move.from(entry.getValue()); String number = String.valueOf(entry.getKey());

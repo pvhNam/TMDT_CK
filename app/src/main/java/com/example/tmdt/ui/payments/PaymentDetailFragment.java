@@ -55,6 +55,8 @@ public final class PaymentDetailFragment extends PaymentScreen {
             final int number=n;PaymentState.Row session=state().sessions.get(String.valueOf(n));String sessionStatus=session==null?"":session.text("status");
             LinearLayout card=ui.card(),row=ui.row();ui.weight(row,ui.text("Buổi "+n,16,Ui.INK,true));
             row.addView(session==null?ui.pill("Chưa hoàn thành",12,Ui.MUTED,Ui.PALE):statusPill(sessionStatus));ui.add(card,row);
+            String when=host().classroom.sessionTime(payment,n);
+            if(!when.isEmpty()){ui.space(card,4);ui.add(card,ui.text(when,14,Ui.MUTED,false));}
             if("PAID".equals(status)){
                 if(teacher&&session==null){ui.space(card,12);action(card,"Báo đã hoàn thành buổi "+n,Ui.OUTLINE,()->ui.dialog().setTitle("Xác nhận đã dạy")
                         .setMessage("Xác nhận đã hoàn thành buổi "+number+"?")

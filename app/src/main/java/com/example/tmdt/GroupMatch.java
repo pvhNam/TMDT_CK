@@ -90,6 +90,21 @@ public final class GroupMatch {
             for (int day = 1; day <= 7; day++) if (count(day) >= 2 && count(day) > count(best)) best = day;
             return best;
         }
+        /**
+         * {@link #day()} and the other days the same students wrote with it, as in "T2, T4, T6"; empty when unknown.
+         * Students who wrote more days than a class can meet are free to choose, so only the first day is kept.
+         */
+        public int[] days() {
+            int best = day();
+            if (best == 0) return new int[0];
+            int[] found = new int[7]; int size = 0;
+            for (int day = 1; day <= 7; day++) {
+                boolean same = true;
+                for (Request request : requests) same &= request.wish.days.contains(day) == request.wish.days.contains(best);
+                if (same) found[size++] = day;
+            }
+            return size > GroupClass.MAX_DAYS ? new int[]{best} : Arrays.copyOf(found,size);
+        }
         /** The part of the day most students wrote, if at least two did; empty otherwise. */
         public String part() {
             String best = "";
@@ -107,13 +122,13 @@ public final class GroupMatch {
         /** "Thứ Bảy (3/3 bạn) · Buổi tối (2/3 bạn)", or empty when the students wrote nothing in common. */
         public String scheduleLabel() {
             List<String> parts = new ArrayList<>();
-            if (day() > 0) parts.add(GroupClass.DAYS[day()-1]+" ("+count(day())+"/"+size()+" bạn)");
+            if (day() > 0) parts.add(GroupClass.daysLabel(days())+" ("+count(day())+"/"+size()+" bạn)");
             if (!part().isEmpty()) parts.add("Buổi "+part()+" ("+count(part())+"/"+size()+" bạn)");
             return String.join(" · ",parts);
         }
         public String title() { return "Nhóm "+subject+("KHAC".equals(level) ? "" : " "+levelLabel()); }
         public String description() {
-            String when = (part().isEmpty() ? "" : part()+" ")+(day() > 0 ? GroupClass.DAYS[day()-1].toLowerCase(Locale.ROOT) : "");
+            String when = (part().isEmpty() ? "" : part()+" ")+(day() == 0 ? "" : days().length == 1 ? GroupClass.DAYS[day()-1].toLowerCase(Locale.ROOT) : GroupClass.daysLabel(days()));
             return "Lớp nhóm nhỏ cho các bạn cần học "+subject+("KHAC".equals(level) ? "" : " "+levelLabel())
                     +(when.trim().isEmpty() ? "." : ", lịch dự kiến "+when.trim()+".")+" Học cùng nhau, ôn chắc kiến thức và luyện bài tập.";
         }
@@ -222,6 +237,12 @@ public final class GroupMatch {
     private static final Pattern TOKEN = Pattern.compile(
             "\\bd([2-8])\\b|(\\d{1,2})\\s*(?:(?:h|g|gio)(?=\\d|\\b)|:)\\s*(?:\\d{2})?|\\b(\\d)\\b|\\b(den|toi)\\b|(-)|\\b(sang|trua|chieu|dem)\\b|(,|/|&|\\bva\\b)");
 
+    /** "2,4,6" or "2-4-6" without "T"; hours, "2,3 buổi", "lớp 6, 7" and a date such as "2/4" are not weekdays. */
+    private static final Pattern BARE_DAYS = Pattern.compile(
+            "(?<![\\w.:])(?<!\\bd?\\d\\s{0,2}[,/&-]\\s{0,2})(?<!\\b(?:lop|khoi|ca|tiet|luc)\\s)"
+            +"[2-7]\\b(?:(?:\\s*(?:,|&|\\bva\\b)\\s*(?:[2-7]|d8)\\b)++|(?:\\s*[-/]\\s*[2-7]\\b){2,}+)"
+            +"(?!\\s*(?:(?:,|&|-|va\\b)\\s*[2-7]\\s*)?(?:(?:h|g|gio|buoi|tieng|lan|ngay|tuan|thang|phut|trieu|tr|k|ban|nguoi)\\b|:|\\.\\d))");
+
     /** Reads "Tối thứ 2, 4 từ 19h", "T2 - T6", "cuối tuần" and the like; anything else is left out. */
     public static Wish read(String text) {
         Wish wish = new Wish();
@@ -231,6 +252,9 @@ public final class GroupMatch {
         String[] names = {"hai","ba","tu","nam","sau","bay"};
         for (int i = 0; i < names.length; i++) value = value.replaceAll("\\bthu\\s+"+names[i]+"\\b","thu "+(i+2));
         value = value.replaceAll("\\b(?:thu|t)\\s*([2-7])\\b"," d$1 ");
+        Matcher bare = BARE_DAYS.matcher(value); StringBuffer marked = new StringBuffer();
+        while (bare.find()) bare.appendReplacement(marked,bare.group().replaceAll("[-/]",",").replaceAll("\\b([2-7])\\b","d$1"));
+        value = bare.appendTail(marked).toString();
         List<String[]> tokens = new ArrayList<>();
         Matcher match = TOKEN.matcher(value);
         while (match.find()) {

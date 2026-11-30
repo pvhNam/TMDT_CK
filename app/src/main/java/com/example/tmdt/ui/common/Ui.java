@@ -284,15 +284,51 @@ public final class Ui {
         fieldSurface(view,selected?BLUE:WHITE,selected?BLUE:BORDER); view.setSelected(selected);
         view.setContentDescription(label+(selected?", đã chọn":"")); clickable(view,click); return view;
     }
+    /** Restyles a choice in place; name is what screen readers say. */
+    public void selectChoice(TextView view, String name, boolean selected) {
+        fillSelected(view,selected); view.setTextColor(ThemeColors.text(context,selected?WHITE:INK));
+        view.setSelected(selected); view.setContentDescription(name+(selected?", đã chọn":""));
+    }
+    private void fillSelected(View view, boolean selected) {
+        GradientDrawable shape = (GradientDrawable)((RippleDrawable)view.getBackground()).getDrawable(0);
+        shape.setColor(ThemeColors.fill(context,selected?BLUE:WHITE)); shape.setStroke(dp(1),ThemeColors.border(context,selected?BLUE:BORDER));
+    }
     /** Day cell of the date strip (weekday label above the day number). */
     public LinearLayout day(java.time.LocalDate date, boolean selected, Runnable click) {
         LinearLayout cell = column(); cell.setGravity(Gravity.CENTER); cell.setMinimumHeight(dp(61));
-        fieldSurface(cell,selected?BLUE:WHITE,selected?BLUE:BORDER);
+        fieldSurface(cell,WHITE,BORDER);
         int weekday = date.getDayOfWeek().getValue();
-        cell.addView(text(weekday==7?"CN":"T"+(weekday+1),12,selected?WHITE:MUTED,false)); space(cell,6);
-        cell.addView(text(String.valueOf(date.getDayOfMonth()),19,selected?WHITE:INK,true));
+        cell.addView(text(weekday==7?"CN":"T"+(weekday+1),12,MUTED,false)); space(cell,6);
+        cell.addView(text(String.valueOf(date.getDayOfMonth()),19,INK,true));
+        clickable(cell,click); selectDay(cell,date,selected); return cell;
+    }
+    /** Restyles a day cell in place, so its press feedback is not cut off. */
+    public void selectDay(LinearLayout cell, java.time.LocalDate date, boolean selected) {
+        fillSelected(cell,selected);
+        ((TextView)cell.getChildAt(0)).setTextColor(ThemeColors.text(context,selected?WHITE:MUTED));
+        ((TextView)cell.getChildAt(2)).setTextColor(ThemeColors.text(context,selected?WHITE:INK));
         cell.setSelected(selected); cell.setContentDescription("Ngày "+date.getDayOfMonth()+" tháng "+date.getMonthValue()+(selected?", đã chọn":""));
-        clickable(cell,click); return cell;
+    }
+
+    /** A framed line for one session of a course: its number, date, details and an optional tag. */
+    public LinearLayout sessionRow(int number, String title, String detail, View tag) {
+        LinearLayout row = row(); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(dp(10),dp(9),dp(12),dp(9)); fieldSurface(row,WHITE,BORDER);
+        TextView badge = text(String.valueOf(number),15,BLUE,true); badge.setGravity(Gravity.CENTER); surface(badge,PALE,19,0);
+        row.addView(badge,lp(38,38)); gap(row,12);
+        LinearLayout text = column(); add(text,text(title,15,INK,true)); space(text,2); add(text,text(detail,13,MUTED,false)); weight(row,text);
+        if (tag != null) { gap(row,6); row.addView(tag,lp(-2,-2)); }
+        return row;
+    }
+    /** A label with − and + around its value. */
+    public LinearLayout stepper(String title, String hint, TextView value, Runnable minus, Runnable plus) {
+        LinearLayout row = row(); row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout text = column(); add(text,text(title,15,INK,true)); space(text,2); add(text,text(hint,13,MUTED,false)); weight(row,text);
+        row.addView(step("−",title+" giảm",minus)); value.setGravity(Gravity.CENTER); row.addView(value,lp(44,-2)); row.addView(step("+",title+" tăng",plus));
+        return row;
+    }
+    private TextView step(String sign, String description, Runnable click) {
+        TextView button = text(sign,20,BLUE,true); button.setGravity(Gravity.CENTER); fieldSurface(button,PALE,0);
+        button.setContentDescription(description); clickable(button,click); button.setLayoutParams(lp(38,38)); return button;
     }
 
     /** Tab row with the blue underline under the selected tab. */

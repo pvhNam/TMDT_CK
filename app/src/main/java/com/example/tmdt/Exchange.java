@@ -25,6 +25,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -234,7 +235,27 @@ public final class Exchange {
     public void showCreated(String id) { contractId = id; contracts.draft = null; }
 
     /** Hợp đồng của buổi học (null nếu chưa có). Học thử không có hợp đồng. */
-    public Contract contractFor(Lesson lesson) { return lesson == null ? null : contracts.forLesson(lesson.id); }
+    public Contract contractFor(Lesson lesson) { return lesson == null ? null : contracts.forLesson(Lesson.contractLessonId(lesson.id)); }
+    /** Gói học theo tuần dùng chung một hợp đồng, gắn với buổi 1. */
+    private Lesson contractLesson(Lesson lesson) {
+        Lesson first = lesson != null && lesson.inCourse() ? host.classroom.store.lesson(Lesson.contractLessonId(lesson.id)) : null;
+        return first == null ? lesson : first;
+    }
+    /** Gói học đã thu học phí thì hiện trạng thái của khoản thanh toán. */
+    public String contractStatus(Contract contract) {
+        PaymentState.Row payment = Lesson.inCourse(contract.lessonId) ? host.payments.paymentFor("CONTRACT", contract.id) : null;
+        return Classroom.settled(payment) ? PaymentState.status(payment.text("status")) : contract.statusLabel();
+    }
+    /** Lý do hợp đồng gói học chưa thể gửi hoặc xác nhận; null nếu hợp lệ hoặc không phải gói học. */
+    public String courseError(Contract contract) {
+        if (!Lesson.inCourse(contract.lessonId)) return null;
+        Lesson first = host.classroom.store.lesson(contract.lessonId);
+        if (first == null) return "Chưa tải được các buổi của gói học. Vui lòng thử lại.";
+        String error = host.classroom.store.courseError(first);
+        if (error != null) return error;
+        return contract.sessions == host.classroom.store.course(first).size() && contract.fee == first.price ? null
+                : "Số buổi hoặc học phí trong hợp đồng không khớp với gói học.";
+    }
     /** Buổi học cần hợp đồng: đặt lịch (không phải học thử) đã được gia sư chấp nhận. */
     public static boolean needsContract(Lesson lesson) { return lesson != null && !lesson.trial && lesson.confirmed(); }
 
@@ -242,10 +263,13 @@ public final class Exchange {
      * Gọi ngay sau khi gia sư bấm "Chấp nhận" một yêu cầu đặt lịch: gợi ý gửi hợp đồng cho học viên.
      * Học thử không cần hợp đồng.
      */
-    public void afterAccepted(Lesson lesson) {
+    public void afterAccepted(Lesson accepted) {
+        Lesson lesson = contractLesson(accepted);
         if (!needsContract(lesson)) return;
         new AlertDialog.Builder(host).setTitle("Gửi hợp đồng dạy?")
-                .setMessage("Đã chấp nhận lịch học với " + lesson.studentName + ". Gửi hợp đồng dạy để học viên xem và xác nhận số buổi, học phí và điều khoản.")
+                .setMessage(lesson.inCourse()
+                        ? "Đã nhận gói " + host.classroom.store.course(lesson).size() + " buổi của " + lesson.studentName + ". Gửi hợp đồng để học viên xác nhận và thanh toán một lần trước buổi đầu."
+                        : "Đã chấp nhận lịch học với " + lesson.studentName + ". Gửi hợp đồng dạy để học viên xem và xác nhận số buổi, học phí và điều khoản.")
                 .setNegativeButton("Để sau", null)
                 .setPositiveButton("Soạn hợp đồng", (d, w) -> openLessonContract(lesson)).show();
     }
@@ -254,7 +278,8 @@ public final class Exchange {
      * Mở hợp đồng của buổi học: có hợp đồng đang chờ/đã chốt thì mở nó; gia sư chưa có thì soạn mới
      * (cần đã ký hợp đồng cộng tác và quản trị viên đã soạn mẫu); học viên chưa có thì báo chờ gia sư.
      */
-    public void openLessonContract(Lesson lesson) {
+    public void openLessonContract(Lesson opened) {
+        Lesson lesson = contractLesson(opened);
         if (lesson == null) return;
         Contract existing = contracts.forLesson(lesson.id);
         if (existing != null && !existing.closed()) { openContract(existing); return; }
@@ -265,6 +290,8 @@ public final class Exchange {
             return;
         }
         if (!needsContract(lesson)) { dialog("Chưa thể gửi hợp đồng", "Chỉ gửi hợp đồng cho lịch học đã chấp nhận (không áp dụng cho học thử)."); return; }
+        String courseError = host.classroom.store.courseError(lesson);
+        if (courseError != null) { dialog("Chưa thể gửi hợp đồng", courseError); return; }
         if (!agreements.active()) {
             AgreementTerm.Phase phase = agreements.phase();
             String message = phase == AgreementTerm.Phase.EXPIRED ? "Hợp đồng cộng tác của bạn đã hết hạn. Ký lại để tiếp tục gửi hợp đồng dạy cho học viên."
@@ -282,7 +309,7 @@ public final class Exchange {
             dialog("Chưa có mẫu hợp đồng", "Quản trị viên chưa soạn mẫu hợp đồng học viên – gia sư. Vui lòng thử lại sau.");
             return;
         }
-        Contract d = fromLesson(lesson);
+        Contract d = fromLesson(lesson, host.classroom.store.course(lesson));
         if (existing != null) keepTerms(d, existing);
         d.baseTerms = template.content; d.templateVersion = template.version;
         contracts.draft = d; contractId = null; open(CONTRACT);
@@ -293,20 +320,23 @@ public final class Exchange {
         if (template == null) { dialog("Chưa có mẫu hợp đồng", "Quản trị viên chưa soạn mẫu hợp đồng học viên – gia sư."); return; }
         Lesson lesson = host.classroom.store.lesson(old.lessonId);
         if (lesson == null || !needsContract(lesson)) { dialog("Chưa thể tạo hợp đồng mới", "Buổi học của hợp đồng này không còn ở trạng thái đã chấp nhận."); return; }
-        Contract value = fromLesson(lesson);
+        String courseError = host.classroom.store.courseError(lesson);
+        if (courseError != null) { dialog("Chưa thể tạo hợp đồng mới", courseError); return; }
+        Contract value = fromLesson(lesson, host.classroom.store.course(lesson));
         keepTerms(value, old);
         value.baseTerms = template.content; value.templateVersion = template.version;
         contracts.draft = value; contractId = null; host.show(CONTRACT);
     }
 
-    /** Bản nháp điền sẵn từ buổi học đã chấp nhận: môn, giờ bắt đầu, thời lượng, hình thức, học phí một buổi. */
-    static Contract fromLesson(Lesson lesson) {
+    /** Bản nháp điền sẵn từ buổi học đã chấp nhận; gói học lấy luôn số buổi và các ngày học trong tuần. */
+    static Contract fromLesson(Lesson lesson, List<Lesson> course) {
         Contract d = new Contract();
         d.lessonId = lesson.id; d.studentId = lesson.studentId; d.tutorId = lesson.tutorId;
         d.studentName = lesson.studentName; d.tutorName = lesson.tutorName;
         d.subject = lesson.title.length() > 120 ? lesson.title.substring(0, 120) : lesson.title;
         d.minutes = lesson.minutes; d.mode = lesson.mode; d.fee = lesson.price; d.sessions = 4;
         schedule(d, LocalDate.parse(lesson.date), LocalTime.of(lesson.hour, lesson.minute));
+        if (lesson.inCourse()) { d.sessions = course.size(); d.schedule = Store.courseSchedule(course); }
         return d;
     }
     /** Ngày bắt đầu và giờ học: lịch hằng tuần lấy theo thứ của ngày bắt đầu. */
@@ -322,8 +352,9 @@ public final class Exchange {
     public static LocalTime startTime(Contract d) {
         return java.time.Instant.ofEpochMilli(d.startAt).atZone(ZoneId.systemDefault()).toLocalTime().withSecond(0).withNano(0);
     }
-    /** Giữ phần gia sư đã điền ở hợp đồng cũ; lịch, thời lượng, hình thức luôn theo buổi học hiện tại. */
+    /** Giữ phần gia sư đã điền ở hợp đồng cũ; lịch, thời lượng, hình thức luôn theo buổi học hiện tại (gói học: cả số buổi, học phí). */
     static void keepTerms(Contract into, Contract old) {
-        into.subject = old.subject; into.sessions = old.sessions; into.fee = old.fee; into.terms = old.terms;
+        into.subject = old.subject; into.terms = old.terms;
+        if (!Lesson.inCourse(into.lessonId)) { into.sessions = old.sessions; into.fee = old.fee; }
     }
 }
