@@ -120,13 +120,13 @@ public class MainActivity extends AppCompatActivity {
         binding.bottomNavigation.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         binding.navigationGlass.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
         binding.navigationGlass.setClipToOutline(true);
-        binding.navigationGlass.setOutlineAmbientShadowColor(0x246583AD);
-        binding.navigationGlass.setOutlineSpotShadowColor(0x246583AD);
+        binding.navigationGlass.setOutlineAmbientShadowColor(0x166583AD);
+        binding.navigationGlass.setOutlineSpotShadowColor(0x166583AD);
         binding.navigationGlass.setupWith(binding.navigationBlurTarget,4f,false)
                 .setFrameClearDrawable(new android.graphics.drawable.ColorDrawable(com.example.tmdt.ui.common.ThemeColors.background(this)))
-                .setBlurRadius(8f);
+                .setBlurRadius(10f);
         binding.screenContainer.getViewTreeObserver().addOnGlobalLayoutListener(navigationLayout);
-        binding.bottomNavigation.setItemActiveIndicatorEnabled(false);
+        binding.bottomNavigation.setItemActiveIndicatorEnabled(true);
         binding.bottomNavigation.setOnItemSelectedListener(item->navigateMenu(item.getItemId()));
         binding.bottomNavigation.setOnItemReselectedListener(item->navigateMenu(item.getItemId()));
         getOnBackPressedDispatcher().addCallback(this,new OnBackPressedCallback(true){
@@ -203,8 +203,8 @@ public class MainActivity extends AppCompatActivity {
         if("email_verification".equals(destination)&&!account.requiresEmailVerification())destination="login";
         destination=classroom.redirect(destination);
         destination=exchange.redirect(destination);
-        if(java.util.Arrays.asList("payments","payment_detail","tutor_income","tutor_wallet","withdraw_funds","withdrawal_detail","payout_bank","admin_payroll","payout_detail").contains(destination)&&!account.signedIn())destination="login";
-        if(java.util.Arrays.asList("tutor_wallet","withdraw_funds").contains(destination)&&(account.profile()==null||!account.profile().tutor||"ADMIN".equals(account.profile().role)))destination="account";
+        if(java.util.Arrays.asList("payments","payment_detail","tutor_income","tutor_wallet","tutor_tuition","tutor_payment_history","withdraw_funds","withdrawal_detail","payout_bank","admin_payroll","payout_detail").contains(destination)&&!account.signedIn())destination="login";
+        if(java.util.Arrays.asList("tutor_wallet","tutor_tuition","tutor_payment_history","withdraw_funds").contains(destination)&&(account.profile()==null||!account.profile().tutor||"ADMIN".equals(account.profile().role)))destination="account";
         if("admin_payroll".equals(destination)&&(account.profile()==null||!"ADMIN".equals(account.profile().role)))destination="account";
         if("post_request".equals(destination)&&!"post_request".equals(screen))
             postRequestOrigin="my_requests".equals(screen)?"my_requests":"home";
@@ -254,6 +254,8 @@ public class MainActivity extends AppCompatActivity {
             case "payment_detail":fragment=new com.example.tmdt.ui.payments.PaymentDetailFragment();break;
             case "tutor_income":fragment=com.example.tmdt.ui.payments.TutorFinanceFragment.income();break;
             case "tutor_wallet":fragment=com.example.tmdt.ui.payments.TutorFinanceFragment.wallet();break;
+            case "tutor_tuition":fragment=com.example.tmdt.ui.payments.TutorFinanceFragment.tuition();break;
+            case "tutor_payment_history":fragment=new com.example.tmdt.ui.payments.PaymentHistoryFragment();break;
             case "withdraw_funds":fragment=new com.example.tmdt.ui.payments.WalletWithdrawalFragment();break;
             case "withdrawal_detail":fragment=new com.example.tmdt.ui.payments.WithdrawalDetailFragment();break;
             case "admin_withdrawals":fragment=new com.example.tmdt.ui.payments.AdminWithdrawalsFragment();break;
@@ -388,18 +390,11 @@ public class MainActivity extends AppCompatActivity {
 
     private void setupFloatingHelp() {
         com.example.tmdt.ui.common.Ui ui = new com.example.tmdt.ui.common.Ui(this);
-        binding.floatingHelp.setOutlineProvider(new android.view.ViewOutlineProvider() {
-            @Override public void getOutline(View view, android.graphics.Outline outline) {
-                outline.setOval(0, 0, view.getWidth(), view.getHeight());
-            }
-        });
-        binding.floatingHelp.setClipToOutline(true);
         ui.clickable(binding.floatingHelp, this::openFloatingHelp);
         ui.clickable(binding.hideFloatingHelp, () -> {
             floatingHelpDismissed = true;
             updateFloatingHelp();
         });
-        ui.pad(binding.hideFloatingHelp, 10, 10);
         floatingHelpDrag = new FloatingHelpDrag(binding.floatingHelp, binding.floatingHelpContainer);
         ui.surface(binding.helpPopup, com.example.tmdt.ui.common.Ui.WHITE, 20,
                 com.example.tmdt.ui.common.Ui.BORDER);
@@ -529,7 +524,8 @@ public class MainActivity extends AppCompatActivity {
             case "admin_dashboard":finish();break;
             case "payment_detail":case "payout_detail":show(payments.origin.equals(screen)?"payments":payments.origin);break;
             case "admin_payroll":show(payments.payrollOrigin.startsWith("admin_")&&!"admin_payroll".equals(payments.payrollOrigin)?payments.payrollOrigin:"admin_finance");break;
-            case "payments":case "tutor_income":case "tutor_wallet":case "admin_withdrawals":show(isAdmin()?"admin_finance":"account");break;
+            case "tutor_payment_history":show("tutor_tuition");break;
+            case "payments":case "tutor_income":case "tutor_wallet":case "tutor_tuition":case "admin_withdrawals":show(isAdmin()?"admin_finance":"account");break;
             case "withdraw_funds":show("tutor_wallet");break;
             case "withdrawal_detail":show(payments.withdrawalOrigin);break;
             case "payout_bank":show(payments.bankOrigin);break;

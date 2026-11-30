@@ -73,10 +73,10 @@ public final class RegistrationDetailFragment extends ScreenFragment {
 
         ui.section(body,"Thông tin đăng ký",17); ui.space(body,8);
         LinearLayout sent = ui.table();
-        ui.tableRow(sent,R.drawable.ic_calendar,"Ngày gửi",LocalDate.parse(registration.date).format(Lesson.DATE));
+        registrationRow(sent,R.drawable.ic_registration_sent,"Ngày gửi",LocalDate.parse(registration.date).format(Lesson.DATE));
         if (!registration.pending() && registration.updated != null)
-            ui.tableRow(sent,R.drawable.ic_clock,"Cập nhật",registration.updated.format(Lesson.TIME)+" · "+registration.updated.format(Lesson.DATE));
-        ui.tableRow(sent,R.drawable.ic_file,"Trạng thái",RegistrationHistoryFragment.label(item,registration));
+            registrationRow(sent,R.drawable.ic_registration_updated,"Cập nhật",registration.updated.format(Lesson.TIME)+" · "+registration.updated.format(Lesson.DATE));
+        registrationRow(sent,R.drawable.ic_registration_status,"Trạng thái",RegistrationHistoryFragment.label(item,registration));
         ui.add(body,sent); ui.space(body,12);
         if (!registration.learnerName.isEmpty()) { ui.label(body,"Người học"); ui.add(body,ui.text(registration.learnerName,15,Ui.INK,false)); ui.space(body,12); }
         ui.label(body,"Mục tiêu đã gửi");
@@ -85,21 +85,25 @@ public final class RegistrationDetailFragment extends ScreenFragment {
 
         ui.section(body,"Thông tin lớp",17); ui.space(body,8);
         LinearLayout details = ui.table();
-        ui.tableRow(details,R.drawable.ic_calendar,"Khai giảng",item.startLabel());
-        ui.tableRow(details,R.drawable.ic_clock,"Lịch học",item.scheduleLabel());
-        ui.tableRow(details,R.drawable.ic_file,"Số buổi",item.sessions+" buổi");
-        ui.tableRow(details,item.mode.equals("Tại nhà")?R.drawable.ic_home_soft:R.drawable.ic_video,"Hình thức",item.mode);
+        registrationRow(details,R.drawable.ic_registration_calendar,"Khai giảng",item.startLabel());
+        registrationRow(details,R.drawable.ic_registration_calendar,"Lịch học",item.scheduleLabel());
+        registrationRow(details,R.drawable.ic_registration_sessions,"Số buổi",item.sessions+" buổi");
+        registrationRow(details,R.drawable.ic_registration_mode,"Hình thức",item.mode);
         if (!item.address.isEmpty()) ui.tableRow(details,R.drawable.ic_pin,"Địa điểm",item.address);
-        if (item.online()) ui.tableRow(details,R.drawable.ic_video,"Phòng học",item.roomLink.isEmpty()?"Phòng của app":item.roomHost());
-        ui.tableRow(details,R.drawable.ic_coin,"Học phí",item.priceLabel());
-        ui.tableRow(details,R.drawable.ic_users,"Sĩ số",item.members.size()+"/"+item.capacity+" học viên");
-        ui.tableRow(details,R.drawable.ic_info,"Trạng thái lớp",classStatus());
+        if (item.online()) registrationRow(details,R.drawable.ic_registration_room,"Phòng học",item.roomLink.isEmpty()?"Phòng của app":item.roomHost());
+        registrationRow(details,R.drawable.ic_registration_fee,"Học phí",item.priceLabel());
+        registrationRow(details,R.drawable.ic_registration_capacity,"Sĩ số",item.members.size()+"/"+item.capacity+" học viên");
+        registrationRow(details,R.drawable.ic_registration_status,"Trạng thái lớp",classStatus());
         ui.add(body,details); ui.space(body,18);
 
         ClassQuestionEntry.add(this,ui,body,item.id);
         com.example.tmdt.ui.groupclass.GroupAssignmentEntry.add(this,ui,body,item,classroom.me());
         actions(body,group);
         return root;
+    }
+
+    private void registrationRow(LinearLayout table, int icon, String label, String value) {
+        ui.tableRow(table,ui.art(icon,21,21),label,value);
     }
 
     private String status() { return payment == null ? "" : payment.text("status"); }

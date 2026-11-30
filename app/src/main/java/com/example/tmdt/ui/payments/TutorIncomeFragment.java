@@ -4,9 +4,9 @@ import android.view.View;
 import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import androidx.fragment.app.Fragment;
 import com.example.tmdt.PaymentState;
 import com.example.tmdt.R;
+import com.example.tmdt.TutorIncomeReport;
 import com.example.tmdt.TutorRevenue;
 import com.example.tmdt.TutorWallet;
 import com.example.tmdt.ui.admin.AdminPeriodFilter;
@@ -18,7 +18,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import com.example.tmdt.ui.common.Ui;
 import com.example.tmdt.ui.common.StableViews;
-import com.google.android.material.tabs.TabLayout;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -29,16 +28,27 @@ import java.util.List;
 import java.util.TreeSet;
 
 public final class TutorIncomeFragment extends PaymentScreen {
+    private static final String TUITION = "tuition";
     private LinearLayout body;
     private ClassroomCloud classes;
+
+    static TutorIncomeFragment page(boolean tuition) {
+        TutorIncomeFragment fragment = new TutorIncomeFragment();
+        Bundle arguments = new Bundle();
+        arguments.putBoolean(TUITION, tuition);
+        fragment.setArguments(arguments);
+        return fragment;
+    }
+
+    private boolean tuition() { return getArguments() != null && getArguments().getBoolean(TUITION); }
 
     @Override public void onViewCreated(@NonNull View view, @Nullable Bundle saved) {
         classes = new ViewModelProvider(requireActivity()).get(ClassroomCloud.class);
         super.onViewCreated(view, saved);
-        classes.changes().observe(getViewLifecycleOwner(), ignored -> refresh());
+        if (tuition()) classes.changes().observe(getViewLifecycleOwner(), ignored -> refresh());
     }
     @Override protected View build(){
-        LinearLayout root=root("Thu nhập gia sư");body=ui.page(root);render();return root;
+        LinearLayout root=root(tuition()?"Học phí":"Lương tháng");body=ui.page(root);render();return root;
     }
     @Override protected boolean updateContent(){if(body==null)return false;render();return true;}
     @Override public void onDestroyView(){super.onDestroyView();body=null;}
@@ -62,27 +72,19 @@ public final class TutorIncomeFragment extends PaymentScreen {
                 return box;
             }, 0);
         }
-        if (state.sandbox()) {
-            rows.add("sandbox", true, () -> ui.text("Dữ liệu VNPay thử nghiệm", 13, Ui.ORANGE, true),
-                    ui.dp(12));
-        }
-        rows.add("income-tabs", state.tutorIncomeTab, () -> {
-            LinearLayout tabs = ui.column();
-            ui.tabs(tabs, new String[]{"Doanh thu", "Thu nhập và chi trả"}, state.tutorIncomeTab, tab -> {
-                state.tutorIncomeTab = tab;
-                scrollToTop();
-                refresh();
-            });
-            return tabs;
-        }, ui.dp(16));
-
-        if (state.tutorIncomeTab == 0) renderRevenue(rows, state);
+        if (tuition()) renderRevenue(rows, state);
         else renderPayouts(rows);
         rows.commit();
     }
 
     private void renderRevenue(StableViews rows, PaymentState state) {
         ReportPeriod period = state.tutorRevenuePeriod;
+        rows.add("payment-history", true, () -> {
+            LinearLayout box = ui.column();
+            ui.addAction(box, ui.action("Lịch sử thanh toán", R.drawable.ic_file, Ui.OUTLINE,
+                    () -> host().show("tutor_payment_history")), 48);
+            return box;
+        }, ui.dp(12));
         rows.add("revenue-period", period, () -> AdminPeriodFilter.create(ui, period, selected -> {
             state.tutorRevenuePeriod = selected;
             scrollToTop();
@@ -177,7 +179,7 @@ public final class TutorIncomeFragment extends PaymentScreen {
             ui.space(card, 6);
             fact(card, "Đã hoàn tiền", PaymentState.money(transaction.refunded));
         }
-        ui.clickable(card, () -> state().openExisting(payment.id, "tutor_income"));
+        ui.clickable(card, () -> state().openExisting(payment.id, "tutor_tuition"));
         card.setContentDescription("Xem giao dịch " + title);
         return card;
     }
@@ -192,31 +194,37 @@ public final class TutorIncomeFragment extends PaymentScreen {
     }
 
     private void renderPayouts(StableViews rows) {
-        rows.add("period",state().incomePeriod,this::monthSelector,ui.dp(14));
-        long total=0,paid=0;int count=0;
-        for(PaymentState.Row earning:state().earnings.values())if(earning.text("tutor_id").equals(state().owner)&&earning.text("period").equals(state().incomePeriod)){
-            total+=earning.number("amount");count++;PaymentState.Row payout=state().payouts.get(earning.text("payout_id"));if(payout!=null&&state().owner.equals(payout.text("tutor_id"))&&TutorWallet.salaryPaid(payout.text("status")))paid+=earning.number("amount");
+        PaymentState state=state();
+        YearMonth month=selectedMonth();
+        rows.add("period",month,this::monthSelector,ui.dp(14));
+        if(!state.incomeLoaded){
+            String message=state.error.isEmpty()?"Đang tải lương tháng…":"Chưa tải được lương tháng.";
+            rows.add("salary-loading",message,()->ui.text(message,14,Ui.MUTED,false),0);
+            return;
         }
-        final long earned=total,received=paid;final int sessions=count;
-        rows.add("totals",Arrays.asList(state().incomePeriod,total,paid,count),()->{
+        TutorIncomeReport report=new TutorIncomeReport(state.owner,month.toString(),state.earnings,state.payouts);
+        rows.add("totals",Arrays.asList(month,report.total,report.paid,report.waiting,report.sessions),()->{
             LinearLayout card=ui.card(),heading=ui.row();ui.cardSurface(card,Ui.PALE,Ui.BORDER);
-            ui.weight(heading,ui.text("Tổng thu nhập",14,Ui.MUTED,false));
-            heading.addView(ui.pill(sessions+" buổi",12,Ui.BLUE,Ui.WHITE));ui.add(card,heading);ui.space(card,12);
-            ui.add(card,ui.text(PaymentState.money(earned),26,Ui.INK,true));ui.space(card,18);ui.line(card);ui.space(card,16);
+            ui.weight(heading,ui.text("Thu nhập đã ghi nhận",14,Ui.MUTED,false));
+            heading.addView(ui.pill(report.sessions+" buổi",12,Ui.BLUE,Ui.WHITE));ui.add(card,heading);ui.space(card,12);
+            ui.add(card,ui.text(PaymentState.money(report.total),26,Ui.INK,true));ui.space(card,18);ui.line(card);ui.space(card,16);
             LinearLayout stats=ui.row();
-            ui.weight(stats,metric("Đã nhận",received,Ui.GREEN));ui.gap(stats,16);
-            ui.weight(stats,metric("Chờ chi trả",earned-received,Ui.INK));ui.add(card,stats);return card;
+            ui.weight(stats,metric("Đã chi trả",report.paid,Ui.GREEN));ui.gap(stats,16);
+            ui.weight(stats,metric("Chờ chi trả",report.waiting,Ui.INK));ui.add(card,stats);
+            if(report.waiting>0){
+                ui.space(card,10);
+                fact(card,"Chi trả từ ngày",month.plusMonths(1).atDay(5).format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+            }
+            return card;
         },ui.dp(12));
         rows.add("bank",true,()->{
             LinearLayout card=ui.row();ui.pad(card,14,8);ui.surface(card,Ui.WHITE,16,Ui.BORDER);
             card.addView(ui.icon(R.drawable.ic_wallet,22,Ui.BLUE));ui.gap(card,12);
             TextView label=ui.text("Ví nhận lương",14,Ui.INK,true);label.setMinHeight(ui.dp(40));label.setGravity(Gravity.CENTER_VERTICAL);
             ui.weight(card,label);card.addView(ui.icon(R.drawable.ic_right,18,Ui.MUTED));
-            ui.clickable(card,this::openWallet);return card;
+            ui.clickable(card,()->TutorFinanceFragment.openTab(this,0,"tutor_wallet"));return card;
         },ui.dp(20));
-        List<PaymentState.Row> payouts=new ArrayList<>();
-        for(PaymentState.Row payout:newest(state().payouts.values()))
-            if(payout.text("tutor_id").equals(state().owner)&&payout.text("period").equals(state().incomePeriod))payouts.add(payout);
+        List<PaymentState.Row> payouts=report.payouts;
         if(!payouts.isEmpty())rows.add("payout-heading",payouts.size(),()->{
             LinearLayout heading=ui.row();ui.weight(heading,ui.text("Chi trả kỳ này",16,Ui.INK,true));
             heading.addView(ui.pill(String.valueOf(payouts.size()),12,Ui.BLUE,Ui.PALE));return heading;
@@ -237,19 +245,24 @@ public final class TutorIncomeFragment extends PaymentScreen {
             ui.clickable(card,()->{state().selectedPayout=payout.id;state().origin="tutor_income";host().show("payout_detail");});return card;
             },ui.dp(12));
         }
-    }
-
-    private void openWallet() {
-        Fragment parent = getParentFragment();
-        if (parent instanceof TutorFinanceFragment && parent.getView() != null) {
-            TabLayout tabs = parent.getView().findViewById(R.id.section_tabs);
-            TabLayout.Tab wallet = tabs == null ? null : tabs.getTabAt(0);
-            if (wallet != null) {
-                wallet.select();
-                return;
-            }
+        rows.add("earnings-heading",true,()->ui.text("Chi tiết từng buổi",16,Ui.INK,true),ui.dp(10));
+        if(report.earnings.isEmpty()){
+            rows.add("earnings-empty",true,()->ui.text("Chưa có buổi được ghi nhận trong kỳ này.",14,Ui.MUTED,false),0);
         }
-        host().show("tutor_wallet");
+        for(PaymentState.Row earning:report.earnings){
+            String paymentId=earning.text("payment_id");
+            boolean hasPayment=state.payments.containsKey(paymentId);
+            rows.add("earning/"+earning.id,Arrays.asList(earning,hasPayment),()->{
+                LinearLayout card=ui.card();
+                String title=earning.text("title");
+                ui.add(card,ui.text(title.isEmpty()?"Buổi học":title,15,Ui.INK,true));
+                ui.space(card,6);
+                fact(card,"Buổi "+earning.number("session_number"),PaymentState.money(earning.number("amount")));
+                if(earning.time("created_at")>0)ui.add(card,ui.text(date(earning.time("created_at")),12,Ui.MUTED,false));
+                if(hasPayment)ui.clickable(card,()->state.openExisting(paymentId,"tutor_income"));
+                return card;
+            },ui.dp(10));
+        }
     }
 
     private LinearLayout metric(String label,long amount,int color){

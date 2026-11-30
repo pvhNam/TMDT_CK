@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@android:color/transparent" />
+    <gradient android:angle="270"
+        android:startColor="@color/navigation_glass_highlight"
+        android:centerColor="@android:color/transparent"
+        android:endColor="@color/navigation_glass_shade" />
     <corners android:radius="@dimen/navigation_corner_radius" />
-    <stroke android:width="1dp" android:color="@color/theme_border_b3d8e7f7" />
+    <stroke android:width="1dp" android:color="@color/navigation_glass_rim" />
 </shape>

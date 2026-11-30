@@ -91,6 +91,7 @@
         name="sign_out">Đăng xuất</string>
     <string
         name="retry_profile">Tải lại hồ sơ</string>
+    <string name="loading_profile">Đang tải hồ sơ…</string>
     <string
         name="not_updated">Chưa cập nhật</string>
     <string

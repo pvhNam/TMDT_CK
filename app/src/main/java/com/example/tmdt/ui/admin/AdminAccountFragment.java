@@ -1,6 +1,7 @@
 package com.example.tmdt.ui.admin;
 
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -44,17 +45,18 @@ public final class AdminAccountFragment extends AdminScreen {
                 if(!account.isBusy()){ui.space(box,12);ui.addAction(box,ui.action("Tải lại",0,Ui.OUTLINE,()->account.loadProfile(false)),48);}return box;
             },0);rows.commit();return;
         }
-        rows.add("profile",Arrays.asList(profile.name,profile.email),()->{
+        rows.add("profile",profile.name,()->{
             LinearLayout card=ui.card(),row=ui.row(),copy=ui.column();ui.pad(card,18,18);
+            ui.cardSurface(card,Ui.PALE,Ui.BORDER);
             row.addView(ui.accountAvatar(76));ui.gap(row,16);
             TextView name=ui.text(profile.name,22,Ui.INK,true);name.setMaxLines(2);ui.add(copy,name);ui.space(copy,6);
-            TextView email=ui.text(profile.email,13,Ui.MUTED,false);email.setMaxLines(2);ui.add(copy,email);ui.space(copy,9);
             copy.addView(ui.pill("Quản trị viên",12,Ui.BLUE,Ui.PALE));ui.weight(row,copy);ui.add(card,row);ui.space(card,18);
             ui.addAction(card,ui.action("Chỉnh sửa hồ sơ",R.drawable.ic_edit,Ui.OUTLINE,()->{account.clearDraft();go("edit_account");}),46);return card;
         },ui.dp(22));
-        rows.add("contact",Arrays.asList(profile.phone,profile.address),()->{
+        rows.add("contact",Arrays.asList(profile.email,profile.phone,profile.address),()->{
             LinearLayout box=ui.column();ui.section(box,"Thông tin liên hệ",17);ui.space(box,10);
-            LinearLayout card=ui.card();contact(card,R.drawable.ic_field_phone,"Số điện thoại",profile.phone);
+            LinearLayout card=ui.card();contact(card,R.drawable.ic_field_email,"Email",profile.email);
+            ui.space(card,14);ui.line(card);ui.space(card,14);contact(card,R.drawable.ic_field_phone,"Số điện thoại",profile.phone);
             ui.space(card,14);ui.line(card);ui.space(card,14);contact(card,R.drawable.ic_field_address,"Địa chỉ",profile.address);
             ui.add(box,card);return box;
         },ui.dp(22));
@@ -65,10 +67,35 @@ public final class AdminAccountFragment extends AdminScreen {
             profileItem(card,R.drawable.ic_settings_gear,"Cài đặt","",()->go("settings"));
             profileItem(card,R.drawable.ic_pf_helpdesk,"Trung tâm trợ giúp","",()->go("help_chat"));return box;
         },ui.dp(22));
-        rows.add("sign-out",account.isBusy(),()->ui.action("Đăng xuất",R.drawable.ic_pf_logout,account.isBusy()?Ui.DISABLED:Ui.DANGER,()->
-            ui.dialog().setTitle("Đăng xuất khỏi tài khoản?").setNegativeButton("Hủy",null)
-                    .setPositiveButton("Đăng xuất",(dialog,which)->account.signOut()).show()),ui.dp(12));
+        rows.add("sign-out",account.isBusy(),()->signOutButton(account),ui.dp(12));
         rows.commit();
+    }
+
+    private View signOutButton(AccountState account){
+        LinearLayout button=ui.row();
+        button.setGravity(Gravity.CENTER);
+        button.setMinimumHeight(getResources().getDimensionPixelSize(R.dimen.control_height));
+        ui.pad(button,16,10);
+
+        boolean busy=account.isBusy();
+        int color=busy?Ui.MUTED:Ui.RED;
+        int radius=Math.round(getResources().getDimension(R.dimen.soft_button_radius)
+                /getResources().getDisplayMetrics().density);
+        ui.surface(button,Ui.WHITE,radius,color);
+        button.addView(ui.icon(R.drawable.ic_pf_logout,20,color));
+        ui.gap(button,8);
+        String label=getString(R.string.sign_out);
+        TextView text=ui.text(label,15,color,true);
+        text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        button.addView(text);
+        button.setContentDescription(label);
+        button.setEnabled(!busy);
+        if(!busy){
+            ui.clickable(button,()->ui.dialog().setTitle("Đăng xuất khỏi tài khoản?")
+                    .setNegativeButton("Hủy",null)
+                    .setPositiveButton(label,(dialog,which)->account.signOut()).show());
+        }
+        return button;
     }
     private void contact(LinearLayout card,int icon,String label,String value){
         LinearLayout row=ui.row(),copy=ui.column();row.addView(ui.icon(icon,22,Ui.BLUE));ui.gap(row,12);
