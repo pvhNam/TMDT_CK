@@ -79,6 +79,9 @@ public final class RegistrationHistoryFragment extends ScreenFragment {
             if (classroom.registrationFilter != ALL && group(entry.registration) != classroom.registrationFilter) continue;
             ui.add(body,card(entry)); ui.space(body,11); shown++;
         }
+        if(shown==0)ui.add(body,classroom.emptyState(R.drawable.ic_registration_calendar,
+                all.isEmpty()?"Bạn chưa đăng ký lớp nào":"Không có đăng ký trong mục này",
+                all.isEmpty()?"Các lớp bạn gửi đăng ký sẽ hiện tại đây.":"Chọn Tất cả để xem các đăng ký khác.",null,null));
         return root;
     }
 

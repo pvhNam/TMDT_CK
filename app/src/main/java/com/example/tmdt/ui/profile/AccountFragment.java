@@ -1,7 +1,6 @@
 package com.example.tmdt.ui.profile;
 
 import android.view.View;
-import android.widget.Toast;
 import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import com.example.tmdt.R;
@@ -29,8 +28,9 @@ public final class AccountFragment extends AccountFragmentBase {
             binding.infoChevron.animate().rotation(open?90f:0f)
                     .setDuration(com.example.tmdt.ui.common.Motion.enabled()?150:0).start();
         });
-        View.OnClickListener soon=v->Toast.makeText(requireContext(),"Tính năng sắp ra mắt",Toast.LENGTH_SHORT).show();
         binding.rowFavorites.setOnClickListener(v->go("favorites"));binding.rowSettings.setOnClickListener(v->go("settings"));
+        binding.rowRegistrations.setOnClickListener(v->host().classroom.openRegistrations());
+        binding.rowHelp.setOnClickListener(v->go("help_chat"));
         binding.rowRequests.setOnClickListener(v->host().openMyRequests("account"));
         // UC23: Hợp đồng của tôi (kèm số hợp đồng chờ xác nhận), hợp đồng cộng tác (gia sư), mẫu hợp đồng (quản trị viên).
         binding.rowContracts.setOnClickListener(v->host().exchange.openContracts());
@@ -45,7 +45,7 @@ public final class AccountFragment extends AccountFragmentBase {
         binding.rowClassesAdmin.setOnClickListener(v->host().exchange.openClassesAdmin());
         binding.rowRoles.setOnClickListener(v->host().exchange.openRoles());
         binding.rowTutorManage.setOnClickListener(v->host().exchange.openTutorManage());
-        binding.rowNotifications.setOnClickListener(soon);
+        binding.rowNotifications.setOnClickListener(v->host().classroom.showNotifications());
         binding.edit.setOnClickListener(v->{state.clearDraft();go("edit_account");});
         binding.tutorBooks.setImageDrawable(com.example.tmdt.ui.common.TutorDesignAssets.icon(requireContext(),"books"));
         binding.tutorAction.setOnClickListener(v->{
@@ -78,7 +78,9 @@ public final class AccountFragment extends AccountFragmentBase {
         AvatarRenderer.render(binding.avatar,profile.avatar,profile.name);
         binding.name.setText(profile.name);
         renderStudyHistory();
-        binding.statFavorites.setText(String.valueOf(com.example.tmdt.FavoriteTutors.count(requireContext())));
+        int favorites=com.example.tmdt.FavoriteTutors.count(requireContext());
+        binding.statFavorites.setText(String.valueOf(favorites));
+        binding.rowFavorites.setContentDescription(getString(R.string.profile_saved_tutors_count,favorites));
         binding.tutorAction.setText(profile.tutor?(host().classroom.tutorMode()?R.string.tutor_switch_student:R.string.tutor_switch):R.string.tutor_register);
         binding.tutorTitle.setText(profile.tutor?R.string.tutor_manage_title:R.string.tutor_invite);
         binding.tutorCaption.setText(profile.tutor?R.string.tutor_manage_caption:R.string.tutor_invite_caption);

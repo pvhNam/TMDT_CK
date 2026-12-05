@@ -80,7 +80,7 @@ public class MainActivity extends AppCompatActivity {
         setupFloatingHelp();
         getSupportFragmentManager().registerFragmentLifecycleCallbacks(new androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks(){
             @Override public void onFragmentViewCreated(androidx.fragment.app.FragmentManager manager,Fragment fragment,View view,Bundle state){
-                view.setBackgroundColor(com.example.tmdt.ui.common.ThemeColors.background(view.getContext()));
+                if(!(fragment instanceof androidx.fragment.app.DialogFragment))view.setBackground(null);
                 com.example.tmdt.ui.common.ThemeColors.apply(view);
                 com.example.tmdt.ui.common.Motion.bindControls(view);
             }
@@ -396,8 +396,10 @@ public class MainActivity extends AppCompatActivity {
             updateFloatingHelp();
         });
         floatingHelpDrag = new FloatingHelpDrag(binding.floatingHelp, binding.floatingHelpContainer);
-        ui.surface(binding.helpPopup, com.example.tmdt.ui.common.Ui.WHITE, 20,
-                com.example.tmdt.ui.common.Ui.BORDER);
+        binding.helpBackdrop.setupWith(binding.navigationBlurTarget,6f,false)
+                .setBlurRadius(14f)
+                .setBlurAutoUpdate(false);
+        binding.helpBackdrop.setOnClickListener(view->closeFloatingHelp());
         binding.helpPopup.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
         binding.helpPopup.setClipToOutline(true);
     }
@@ -470,6 +472,11 @@ public class MainActivity extends AppCompatActivity {
         }
         boolean visible = !floatingHelpDismissed && !helpPopupOpen && !keyboardVisible && !"help_chat".equals(screen);
         binding.floatingHelpContainer.setVisibility(visible ? View.VISIBLE : View.GONE);
+        binding.helpBackdrop.setVisibility(helpPopupOpen ? View.VISIBLE : View.GONE);
+        binding.helpBackdrop.setBlurAutoUpdate(helpPopupOpen);
+        int pageAccessibility=helpPopupOpen?View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS:View.IMPORTANT_FOR_ACCESSIBILITY_AUTO;
+        binding.screenContainer.setImportantForAccessibility(pageAccessibility);
+        binding.navigationGlass.setImportantForAccessibility(pageAccessibility);
         binding.helpPopup.setVisibility(helpPopupOpen ? View.VISIBLE : View.GONE);
         if (!helpPopupOpen) return;
 
@@ -502,6 +509,7 @@ public class MainActivity extends AppCompatActivity {
     @Override protected void onDestroy() {
         binding.screenContainer.getViewTreeObserver().removeOnGlobalLayoutListener(navigationLayout);
         binding.navigationGlass.setBlurAutoUpdate(false);
+        binding.helpBackdrop.setBlurAutoUpdate(false);
         super.onDestroy();
     }
     public void back(){

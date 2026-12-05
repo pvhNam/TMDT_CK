@@ -5,7 +5,7 @@
     <color name="classroom_dialog_muted">#46638C</color>
     <color name="classroom_dialog_blue">#006BFF</color>
 
-    <style name="ThemeOverlay.TMDT.Classroom.Dialog" parent="ThemeOverlay.Material3.Dialog.Alert">
+    <style name="Base.ThemeOverlay.TMDT.Classroom.Dialog" parent="ThemeOverlay.Material3.Dialog.Alert">
         <item name="android:windowBackground">@drawable/bg_classroom_dialog</item>
         <item name="android:backgroundDimAmount">0.4</item>
         <item name="android:fontFamily">sans-serif</item>
@@ -24,6 +24,7 @@
         <item name="buttonBarNegativeButtonStyle">@style/Widget.TMDT.Classroom.DialogButton.Muted</item>
         <item name="buttonBarNeutralButtonStyle">@style/Widget.TMDT.Classroom.DialogButton.Muted</item>
     </style>
+    <style name="ThemeOverlay.TMDT.Classroom.Dialog" parent="Base.ThemeOverlay.TMDT.Classroom.Dialog" />
 
     <style name="ThemeOverlay.TMDT.Classroom.DatePicker" parent="android:Theme.Material.Light.Dialog.Alert">
         <item name="android:windowBackground">@drawable/bg_classroom_dialog</item>

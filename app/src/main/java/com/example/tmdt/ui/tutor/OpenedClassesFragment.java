@@ -31,9 +31,9 @@ public final class OpenedClassesFragment extends ScreenFragment {
         open.setLayoutParams(ui.lp(104,37));
         ui.title(root,"Lớp đã mở",open);
         classroom.classTab=Math.max(0,Math.min(classroom.classTab,STATUSES.length-1));
-        tabs=new TabLayout(requireContext());tabs.setTabMode(TabLayout.MODE_FIXED);
+        tabs=(TabLayout)getLayoutInflater().inflate(R.layout.view_section_tabs,root,false);
         for(String title:new String[]{"Đang tuyển","Đang học","Đã kết thúc"})tabs.addTab(tabs.newTab().setText(title),false);
-        tabs.getTabAt(classroom.classTab).select();ui.add(root,tabs);
+        tabs.getTabAt(classroom.classTab).select();root.addView(tabs);
         listContainer=ui.page(root);
         tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener(){
             @Override public void onTabSelected(TabLayout.Tab tab){

@@ -76,7 +76,11 @@ public final class Ui {
     private int radius(int resource) {
         return Math.round(context.getResources().getDimension(resource) / context.getResources().getDisplayMetrics().density);
     }
-    public void cardSurface(View view, int color, int stroke) { surface(view,color,radius(R.dimen.soft_card_radius),stroke); }
+    public void cardSurface(View view, int color, int stroke) {
+        if(color==WHITE&&stroke==BORDER) view.setBackgroundResource(R.drawable.bg_glass_card);
+        else if(color==PALE&&(stroke==BORDER||stroke==0)) view.setBackgroundResource(R.drawable.bg_glass_hero);
+        else surface(view,color,radius(R.dimen.soft_card_radius),stroke);
+    }
     public void fieldSurface(View view, int color, int stroke) { surface(view,color,radius(R.dimen.soft_field_radius),stroke); }
     public void clickable(View view, Runnable action) {
         android.graphics.drawable.Drawable content = view.getBackground();
@@ -117,16 +121,27 @@ public final class Ui {
     }
 
     public LinearLayout header(LinearLayout root, String title, Runnable back, View trailing) {
-        LinearLayout header = row(); pad(header,6,3); header.setMinimumHeight(dp(57));
+        LinearLayout header = row(); header.setBackgroundResource(R.drawable.bg_glass_header);
+        pad(header,8,4); header.setMinimumHeight(dp(58));
         if (back != null) header.addView(iconButton(R.drawable.ic_back,INK,"Quay lại",back)); else gap(header,12);
-        weight(header,text(title,16,INK,true)); if(trailing!=null) header.addView(trailing);
-        add(root,header); return header;
+        TextView heading=text(title,19,INK,true);
+        heading.setIncludeFontPadding(true);
+        heading.setAccessibilityHeading(true);
+        weight(header,heading);
+        if(trailing!=null){gap(header,8);header.addView(trailing);}
+        LinearLayout.LayoutParams params=lp(-1,-2);
+        params.setMargins(dp(12),dp(5),dp(12),dp(8));
+        root.addView(header,params);
+        return header;
     }
 
     /** Large title of a tab root, such as "Lịch học" or "Lớp đã mở". */
     public LinearLayout title(LinearLayout root, String title, View trailing) {
-        LinearLayout header = row(); header.setPadding(dp(18),dp(8),dp(12),dp(8)); header.setMinimumHeight(dp(60));
-        weight(header,text(title,26,INK,true)); if(trailing!=null) header.addView(trailing);
+        LinearLayout header = row(); header.setPadding(dp(18),dp(8),dp(12),dp(8)); header.setMinimumHeight(dp(62));
+        TextView heading=text(title,27,INK,true);
+        heading.setIncludeFontPadding(true);
+        heading.setAccessibilityHeading(true);
+        weight(header,heading); if(trailing!=null) header.addView(trailing);
         add(root,header); return header;
     }
 
@@ -196,18 +211,27 @@ public final class Ui {
         view.setContentDescription(description); return view;
     }
 
-    /** Button/Primary, Button/Outline, Button/Danger and Button/Disabled; the icon sits at the start as in the design. */
+    /** Keeps the icon and label centered together, including when the label wraps. */
     public FrameLayout action(String label, int icon, int style, Runnable click) {
-        FrameLayout button = new FrameLayout(context); button.setMinimumHeight(context.getResources().getDimensionPixelSize(R.dimen.control_height));
-        int foreground = style==OUTLINE ? BLUE : style==DANGER ? RED : WHITE;
-        surface(button, style==PRIMARY ? BLUE : style==DISABLED ? GRAY : WHITE, radius(R.dimen.soft_button_radius), style==OUTLINE ? BLUE : style==DANGER ? RED : 0);
-        TextView text = text(label,15,foreground,true); text.setGravity(Gravity.CENTER); text.setMaxLines(1);
-        text.setPadding(dp(icon!=0 ? 36 : 8),0,dp(8),0);
-        button.addView(text,new FrameLayout.LayoutParams(-1,-1));
+        FrameLayout button=new FrameLayout(context);
+        button.setMinimumHeight(context.getResources().getDimensionPixelSize(R.dimen.control_height));
+        pad(button,10,0);
+        int foreground=style==OUTLINE?BLUE:style==DANGER?RED:style==DISABLED?MUTED:WHITE;
+        surface(button,style==PRIMARY?BLUE:style==DISABLED?PALE:WHITE,
+                radius(R.dimen.soft_button_radius),style==OUTLINE?BLUE:style==DANGER?RED:0);
+        TextView text=text(label,15,foreground,true);
+        text.setGravity(Gravity.CENTER);
+        text.setMaxLines(2);
+        text.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        text.setIncludeFontPadding(true);
         if (icon != 0) {
-            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(dp(22),dp(22),Gravity.START|Gravity.CENTER_VERTICAL);
-            params.leftMargin = dp(18); button.addView(icon(icon,22,foreground),params);
+            android.graphics.drawable.Drawable symbol=androidx.appcompat.content.res.AppCompatResources.getDrawable(context,icon).mutate();
+            symbol.setBounds(0,0,dp(20),dp(20));
+            symbol.setTint(ThemeColors.text(context,foreground));
+            text.setCompoundDrawablePadding(dp(8));
+            text.setCompoundDrawablesRelative(symbol,null,null,null);
         }
+        button.addView(text,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
         button.setContentDescription(label); text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         if (style == DISABLED || click == null) button.setEnabled(false); else clickable(button,click);
         return button;

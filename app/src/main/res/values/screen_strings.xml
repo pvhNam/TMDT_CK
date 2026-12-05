@@ -96,6 +96,15 @@
     <string name="admin_tutor_review_detail">Chi tiết hồ sơ</string>
     <string name="admin_tutor_review_reload">Làm mới</string>
     <string name="admin_tutor_review_approve">Duyệt hồ sơ</string>
+    <string name="home_quick_group_classes">Tìm lớp nhóm</string>
+    <string name="home_quick_post_request">Đăng tin tìm gia sư</string>
+    <string name="profile_learning_group">Học tập</string>
+    <string name="profile_finance_group">Hợp đồng và thanh toán</string>
+    <string name="profile_support_group">Cài đặt và trợ giúp</string>
+    <string name="profile_registered_classes">Lớp đã đăng ký</string>
+    <string name="profile_support_center">Trung tâm trợ giúp</string>
+    <string name="profile_notifications">Thông báo</string>
+    <string name="profile_saved_tutors_count">%1$d gia sư yêu thích</string>
     <string
         name="not_updated">Chưa cập nhật</string>
     <string

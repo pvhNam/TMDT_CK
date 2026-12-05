@@ -78,6 +78,7 @@ public final class AdminTutorReviewFragment extends TutorReviewScreen {
     }
     private View reviewHeader(){
         LinearLayout row=ui.row();
+        row.setBackgroundResource(R.drawable.bg_glass_header);
         ui.pad(row,8,6);
         row.setMinimumHeight(ui.dp(56));
         row.addView(ui.iconButton(R.drawable.ic_back,Ui.INK,"Quay lại",()->{

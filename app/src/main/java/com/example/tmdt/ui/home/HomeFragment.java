@@ -74,6 +74,8 @@ public final class HomeFragment extends Fragment {
         });
         binding.account.bindCurrentAccount();
         binding.account.setOnClickListener(v->host().show("account"));
+        binding.notifications.setOnClickListener(v->host().classroom.showNotifications());
+        setupQuickActions();
         host().classroom.changes().observe(getViewLifecycleOwner(),ignored->{if(binding!=null)com.example.tmdt.ui.groupclass.GroupSearchFragment.upcoming(host().classroom,binding.groupClasses);});
         setUpPager();
         binding.refresh.setOnClickListener(v->catalog.reload());binding.retry.setOnClickListener(v->catalog.reload());
@@ -99,6 +101,35 @@ public final class HomeFragment extends Fragment {
         if(binding!=null&&!renderQueued){renderQueued=true;binding.getRoot().postOnAnimation(render);}
     }
     private MainActivity host(){return (MainActivity)requireActivity();}
+    private void setupQuickActions(){
+        Ui ui=host().classroom.ui;
+        ui.weight(binding.quickActions,quickAction(ui,R.drawable.ic_registration_calendar,R.string.home_quick_group_classes,()->{
+            host().hideKeyboard();
+            host().classroom.similarSubject=null;
+            host().show("groups");
+        }));
+        ui.gap(binding.quickActions,10);
+        ui.weight(binding.quickActions,quickAction(ui,R.drawable.ic_registration_sent,R.string.home_quick_post_request,()->{
+            host().hideKeyboard();
+            host().show("post_request");
+        }));
+    }
+    private View quickAction(Ui ui,int icon,int title,Runnable action){
+        android.widget.LinearLayout tile=ui.row();
+        ui.cardSurface(tile,Ui.WHITE,Ui.BORDER);
+        ui.pad(tile,12,10);
+        tile.setMinimumHeight(ui.dp(62));
+        tile.addView(ui.art(icon,23,23));
+        ui.gap(tile,9);
+        String label=getString(title);
+        android.widget.TextView text=ui.text(label,15,Ui.INK,true);
+        text.setIncludeFontPadding(true);
+        text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        ui.weight(tile,text);
+        tile.setContentDescription(label);
+        ui.clickable(tile,action);
+        return tile;
+    }
     private void renderSubjects() {
         if(catalog.subject().equals(shownSubject)&&shownSubjects.equals(catalog.subjects()))return;
         shownSubject=catalog.subject();shownSubjects.clear();shownSubjects.putAll(catalog.subjects());

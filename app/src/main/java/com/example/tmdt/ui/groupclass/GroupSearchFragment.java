@@ -45,7 +45,7 @@ public final class GroupSearchFragment extends ScreenFragment {
         // "Tìm lớp tương tự" on screen 60 opens this list filtered to the same subject and to classes that still have seats.
         if (classroom.similarSubject != null) { subject = classroom.similarSubject; seats = true; classroom.similarSubject = null; }
         LinearLayout root = ui.column();
-        ui.title(root,"Lớp học nhóm",ui.iconButton(R.drawable.ic_bell,Ui.INK,"Thông báo",classroom::showNotifications));
+        ui.header(root,"Lớp học nhóm",classroom::back,null);
         LinearLayout body = ui.page(root);
         LinearLayout box = ui.row(); box.setPadding(ui.dp(12),0,ui.dp(6),0); ui.fieldSurface(box,Ui.PALE,Ui.BORDER);
         box.addView(ui.icon(R.drawable.ic_search,22,Ui.MUTED));
@@ -180,18 +180,14 @@ public final class GroupSearchFragment extends ScreenFragment {
             if (GroupClass.OPEN.equals(item.status) && item.startDate != null && item.startDate.compareTo(today) >= 0) list.add(item);
         list.sort(Comparator.comparing((GroupClass item) -> item.startDate).thenComparingInt(GroupClass::begin));
         StableViews rows = StableViews.at(parent); rows.begin();
+        parent.setVisibility(list.isEmpty()?View.GONE:View.VISIBLE);
+        if(list.isEmpty()){rows.commit();return;}
         rows.add("heading",true,()->{
             LinearLayout heading = ui.row();
             ui.weight(heading,ui.text("Lớp học nhóm sắp khai giảng",18,Ui.INK,true)); ui.gap(heading,8);
             heading.addView(ui.link("Xem thêm ›",14,()->classroom.show("groups")));
             return heading;
         },ui.dp(6));
-        if (list.isEmpty()) rows.add("empty",true,()->{
-            LinearLayout empty = ui.row(); ui.pad(empty,14,14); raise(ui,empty,2);
-            empty.addView(ui.icon(R.drawable.ic_users,24,Ui.BLUE)); ui.gap(empty,12);
-            ui.weight(empty,ui.text("Chưa có lớp nào sắp khai giảng. Bấm Xem thêm để tìm lớp học nhóm.",14,Ui.MUTED,false));
-            ui.clickable(empty,()->classroom.show("groups")); return empty;
-        },ui.dp(4));
         for (GroupClass item : list.subList(0,Math.min(5,list.size())))
             rows.add("class/"+item.id,Arrays.asList(item,classroom.me()),()->row(classroom,item),ui.dp(10));
         rows.commit();

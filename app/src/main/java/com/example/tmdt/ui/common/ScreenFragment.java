@@ -56,7 +56,7 @@ public abstract class ScreenFragment extends Fragment {
         ScrollView previous=scroll(frame);
         int offset=previous==null?restoredScroll:Math.max(restoredScroll,previous.getScrollY());
         View content=build();
-        content.setBackgroundColor(ThemeColors.background(requireContext()));
+        content.setBackground(null);
         ThemeColors.apply(content);Motion.bindControls(content);
         frame.removeAllViews(); frame.addView(content, new FrameLayout.LayoutParams(-1,-1));
         // Commit the complete new layout in one frame. Data updates never fade the page itself.

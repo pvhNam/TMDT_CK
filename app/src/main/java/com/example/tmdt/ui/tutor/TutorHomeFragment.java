@@ -8,9 +8,7 @@ import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import com.example.tmdt.R;
 import com.example.tmdt.ui.common.ScreenFragment;
 import com.example.tmdt.ui.common.Ui;
@@ -40,10 +38,10 @@ public final class TutorHomeFragment extends ScreenFragment {
 
     @Override protected View build() {
         LinearLayout root = ui.column(); LinearLayout body = ui.page(root);
-        LinearLayout top = ui.row(); top.setPadding(0,ui.dp(8),0,ui.dp(8));
-        View avatar=ui.accountAvatar(63); avatar.setOnClickListener(v->classroom.show("account"));
+        LinearLayout top=ui.row();ui.cardSurface(top,Ui.PALE,Ui.BORDER);ui.pad(top,12,10);
+        View avatar=ui.accountAvatar(52); avatar.setOnClickListener(v->classroom.show("account"));
         com.example.tmdt.ui.common.Motion.press(avatar);
-        top.addView(avatar); ui.gap(top,15);
+        top.addView(avatar); ui.gap(top,10);
         LinearLayout hello = ui.column(); ui.add(hello,ui.text("Chào "+givenName(classroom.tutorName())+"!",21,Ui.INK,true)); ui.space(hello,6);
         TextView mode = ui.pill("Chế độ gia sư",14,Ui.BLUE,Ui.PALE);
         ui.clickable(mode,()->classroom.ui.dialog().setTitle("Chuyển về chế độ học viên?")
@@ -56,34 +54,31 @@ public final class TutorHomeFragment extends ScreenFragment {
         agreementCard(body);
 
         List<Lesson> pending = new ArrayList<>(), today = new ArrayList<>();
-        Set<String> students = new HashSet<>();
         for (Lesson lesson : classroom.lessons) {
             if (!lesson.tutorId.equals(classroom.me())) continue;
             if (lesson.pending() && !lesson.started() && classroom.store.course(lesson).get(0) == lesson) pending.add(lesson);
             if (lesson.confirmed() && lesson.date.equals(LocalDate.now().toString())) today.add(lesson);
-            if (lesson.confirmed()) students.add(lesson.studentId);
         }
-        int registrations = 0;
+        int registrations=0,openedClasses=0;
         List<GroupClass.Session> classesToday = new ArrayList<>();
         for (GroupClass item : classroom.store.classes) if (item.tutorId.equals(classroom.me())) {
             registrations += item.pendingCount();
+            openedClasses++;
             if (!item.active()) continue;
-            students.addAll(item.members);
             for (GroupClass.Session session : item.sessionList()) if (session.date.equals(LocalDate.now())) classesToday.add(session);
         }
         today.sort((a,b)->a.hour-b.hour);
 
         ui.section(body,"Tổng quan giảng dạy",19); ui.space(body,8);
         LinearLayout tiles = ui.row();
-        ui.weight(tiles,tile(ui.icon(R.drawable.ic_mail,27,Ui.BLUE),String.valueOf(pending.size()+registrations),"Yêu cầu mới",()->{allRequests=true;animateRequests(pending);})); ui.gap(tiles,7);
+        ui.weight(tiles,tile(ui.art(R.drawable.ic_registration_sent,27,27),String.valueOf(pending.size()+registrations),"Yêu cầu mới",()->{
+            if(!allRequests){allRequests=true;animateRequests(pending);}
+            LinearLayout section=requests;
+            section.post(()->section.requestRectangleOnScreen(new android.graphics.Rect(0,0,section.getWidth(),ui.dp(56)),!com.example.tmdt.ui.common.Motion.enabled()));
+        })); ui.gap(tiles,7);
         ui.weight(tiles,tile(ui.art(R.drawable.ic_registration_calendar,27,27),String.valueOf(today.size()+classesToday.size()),"Buổi hôm nay",()->{classroom.teachingDay=LocalDate.now();classroom.show("teaching");})); ui.gap(tiles,7);
-        ui.weight(tiles,tile(ui.art(R.drawable.ic_registration_capacity,27,27),String.valueOf(students.size()),"Học viên",()->classroom.show("classes")));
+        ui.weight(tiles,tile(ui.art(R.drawable.ic_registration_sessions,27,27),String.valueOf(openedClasses),"Lớp đã mở",()->classroom.show("classes")));
         ui.add(body,tiles); ui.space(body,20);
-        View searchRequests=ui.action(getString(R.string.request_search_title),R.drawable.ic_field_note,Ui.PRIMARY,
-                ()->((com.example.tmdt.MainActivity)requireActivity()).openRequestSearch("tutorHome"));
-        searchRequests.setId(R.id.search_tutor_requests);
-        ui.addAction(body,searchRequests,50);ui.space(body,10);
-        classroom.watchRequests(); ui.add(body,matchLink());ui.space(body,18);
         replies(body);
 
         requestsToggle=sectionTitle(body,"Yêu cầu mới",()->{allRequests=!allRequests;animateRequests(pending);});
@@ -94,6 +89,13 @@ public final class TutorHomeFragment extends ScreenFragment {
         for (GroupClass.Session session : classesToday) { ui.add(body,classTodayCard(session)); ui.space(body,10); }
         if (today.isEmpty() && classesToday.isEmpty())
             ui.add(body,classroom.emptyState(R.drawable.ic_calendar,"Hôm nay không có buổi dạy","Các buổi dạy và buổi học nhóm trong ngày sẽ hiện ở đây.",null,null));
+        ui.space(body,18);
+        ui.section(body,"Tìm cơ hội dạy",17);ui.space(body,8);
+        View searchRequests=ui.action(getString(R.string.request_search_title),R.drawable.ic_field_note,Ui.OUTLINE,
+                ()->((com.example.tmdt.MainActivity)requireActivity()).openRequestSearch("tutorHome"));
+        searchRequests.setId(R.id.search_tutor_requests);
+        ui.addAction(body,searchRequests,50);ui.space(body,10);
+        classroom.watchRequests();ui.add(body,matchLink());
         return root;
     }
 

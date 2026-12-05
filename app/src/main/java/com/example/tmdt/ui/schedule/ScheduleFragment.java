@@ -56,11 +56,9 @@ public final class ScheduleFragment extends ScreenFragment {
     @Override protected View build() {
         LinearLayout root=ui.column();
         tutorSwitch=ui.link("Chế độ gia sư",15,this::tutorMode);ui.title(root,"Lịch học",tutorSwitch);
-        tabs=new TabLayout(requireContext());tabs.setTabMode(TabLayout.MODE_FIXED);tabs.setTabGravity(TabLayout.GRAVITY_FILL);
-        tabs.setTabTextColors(requireContext().getColor(R.color.app_muted),requireContext().getColor(R.color.app_accent));
-        tabs.setSelectedTabIndicatorColor(requireContext().getColor(R.color.app_accent));tabs.setSelectedTabIndicatorHeight(ui.dp(3));
+        tabs=(TabLayout)getLayoutInflater().inflate(R.layout.view_section_tabs,root,false);
         for(String label:new String[]{"Sắp tới","Chờ xác nhận","Đã học"})tabs.addTab(tabs.newTab().setText(label),false);
-        tabs.getTabAt(classroom.scheduleTab).select();ui.add(root,tabs);ui.line(root);
+        tabs.getTabAt(classroom.scheduleTab).select();root.addView(tabs);
         body=ui.page(root);scroll=(ScrollView)body.getParent();ui.space(body,6);
         history=ui.column();ui.add(body,history);ui.space(body,12);
         list=ui.column();ui.add(body,list);frame=pagerFrame();

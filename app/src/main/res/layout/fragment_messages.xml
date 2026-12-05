@@ -16,9 +16,10 @@
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="20dp"
         android:fontFamily="sans-serif-medium"
+        android:accessibilityHeading="true"
         android:text="@string/chat_title"
         android:textColor="@color/chat_ink"
-        android:textSize="24sp"
+        android:textSize="27sp"
         android:textStyle="bold" />
 
     <EditText

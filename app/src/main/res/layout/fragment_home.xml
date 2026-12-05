@@ -24,7 +24,19 @@
                 style="@style/BodyText"
                 android:layout_width="0dp"
                 android:layout_weight="1"
+                android:layout_marginBottom="0dp"
                 android:text="@string/greeting" />
+            <ImageButton
+                android:id="@+id/notifications"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="6dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/profile_notifications"
+                android:src="@drawable/ic_bell"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                app:tint="@color/app_ink" />
             <com.example.tmdt.ui.common.AvatarView
                 android:id="@+id/account"
                 android:layout_width="48dp"
@@ -36,12 +48,13 @@
         <TextView
             style="@style/ScreenTitle"
             android:text="@string/home_heading"
+            android:accessibilityHeading="true"
             android:labelFor="@id/search" />
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:layout_marginBottom="16dp"
+            android:layout_marginBottom="0dp"
             android:orientation="horizontal"
             android:gravity="center_vertical">
             <EditText
@@ -102,6 +115,13 @@
                 app:iconGravity="textStart"
                 app:rippleColor="@color/theme_fill_dcebff" />
         </LinearLayout>
+        <LinearLayout
+            android:id="@+id/quick_actions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="14dp"
+            android:orientation="horizontal" />
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -113,17 +133,6 @@
                 app:singleLine="true"
                 app:singleSelection="true" />
         </HorizontalScrollView>
-        <LinearLayout
-            android:id="@+id/group_classes"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:layout_marginStart="-6dp"
-            android:layout_marginEnd="-6dp"
-            android:paddingHorizontal="6dp"
-            android:paddingTop="4dp"
-            android:clipToPadding="false"
-            android:orientation="vertical" />
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -227,6 +236,14 @@
                     android:contentDescription="@string/next_tutors" />
             </LinearLayout>
         </LinearLayout>
+        <LinearLayout
+            android:id="@+id/group_classes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:visibility="gone" />
     </LinearLayout>
 </ScrollView>
 </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

@@ -267,7 +267,9 @@ public final class Classroom {
         switch(screen){
             case "tutorHome":case "groups":case "join":case "full":case "classes":case "openClass":case "review":case "cancelClass":case "matches":return R.id.nav_home;
             case "teaching":case "lesson":case "confirm":case "cancel":case "reschedule":return R.id.nav_schedule;
-            case "registrations":case "registration":return "schedule".equals(registrationsOrigin)?R.id.nav_schedule:R.id.nav_home;
+            case "registrations":case "registration":
+                if("account".equals(registrationsOrigin))return R.id.nav_account;
+                return "schedule".equals(registrationsOrigin)?R.id.nav_schedule:R.id.nav_home;
             default:return fallback;
         }
     }
@@ -340,7 +342,7 @@ public final class Classroom {
     /** Open tutor requests for the group suggestions, read once the account is known to be a verified tutor. */
     public void watchRequests(){if(tutorMode())cloud.watchRequests(false);}
     public void retryRequests(){cloud.watchRequests(true);show(host.screen);}
-    /** Lịch sử đăng ký lớp học, opened from the class search or the schedule. */
+    /** Lịch sử đăng ký lớp học, giữ màn mở ban đầu để quay lại đúng chỗ. */
     public void openRegistrations(){
         if(!"registrations".equals(host.screen)&&!"registration".equals(host.screen))registrationsOrigin=host.screen;
         show("registrations");

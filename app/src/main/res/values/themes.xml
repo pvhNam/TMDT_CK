@@ -30,12 +30,14 @@
         <item name="android:forceDarkAllowed">false</item>
     </style>
     <style name="Theme.TMDT" parent="Base.Theme.TMDT" />
-    <style name="ThemeOverlay.TMDT.Dialog" parent="ThemeOverlay.Material3.Dialog.Alert">
+    <style name="Base.ThemeOverlay.TMDT.Dialog" parent="ThemeOverlay.Material3.Dialog.Alert">
         <item name="colorPrimary">@color/app_accent</item>
         <item name="colorSurface">@color/app_surface</item>
         <item name="colorOnSurface">@color/app_ink</item>
         <item name="android:windowBackground">@drawable/bg_classroom_dialog</item>
         <item name="android:textColorPrimary">@color/app_ink</item>
         <item name="android:textColorSecondary">@color/app_muted</item>
+        <item name="android:backgroundDimAmount">0.42</item>
     </style>
+    <style name="ThemeOverlay.TMDT.Dialog" parent="Base.ThemeOverlay.TMDT.Dialog" />
 </resources>

@@ -2,7 +2,12 @@
 <resources>
     <style name="ReferenceToolbar">
         <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">52dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:layout_marginHorizontal">12dp</item>
+        <item name="android:layout_marginTop">5dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:background">@drawable/bg_glass_header</item>
         <item name="titleTextColor">@color/account_ink</item>
         <item name="titleTextAppearance">@style/ReferenceToolbarTitle</item>
         <item name="navigationIcon">@drawable/ic_back</item>
@@ -10,7 +15,7 @@
         <item name="contentInsetStartWithNavigation">0dp</item>
     </style>
     <style name="ReferenceToolbarTitle" parent="TextAppearance.Material3.TitleMedium">
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">18sp</item>
         <item name="android:textColor">@color/account_ink</item>
         <item name="android:textStyle">bold</item>
     </style>

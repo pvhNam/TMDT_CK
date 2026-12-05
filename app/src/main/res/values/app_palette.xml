@@ -16,4 +16,14 @@
     <color name="navigation_glass_rim">#84BCD2EA</color>
     <color name="navigation_glass_selection">#26006BFF</color>
     <bool name="app_light_system_bars">true</bool>
+    <color name="canvas_top">#E6F2FF</color>
+    <color name="canvas_bottom">#EDF3FD</color>
+    <color name="canvas_glow">#70D6CCFF</color>
+    <color name="glass_card_start">#FAFFFFFF</color>
+    <color name="glass_card_end">#DDF5F8FF</color>
+    <color name="glass_header_end">#C9EFF5FF</color>
+    <color name="glass_edge">#BDD0E1F6</color>
+    <color name="glass_hero_start">#F7FDFF</color>
+    <color name="glass_hero_end">#E4E7FF</color>
+    <color name="glass_modal_scrim">#420D2348</color>
 </resources>
